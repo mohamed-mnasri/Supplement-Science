@@ -261,7 +261,7 @@ Every new term from every milestone lands here, in plain words. Grouped by topic
 | Token | A piece of a word; models read and write text as tokens |
 | JSON / JSON schema | A simple text format for structured data / a rulebook saying which fields exist and their types |
 | Constrained decoding | Forcing the model to only produce output that fits the schema |
-| Structured claim | A claim turned into fields: ingredient, form, dose, duration, population, outcomes, comparator, direction |
+| Structured claim | A claim turned into fields: ingredient, form, dose, duration, population, comparator, and a list of effects (outcome, specific measure, direction) |
 | Gold answer | The correct answer written by a person, used to score the model |
 | True / false positive, false negative | Right value found / value invented / value missed |
 | Precision, recall, F1 | Of what it filled in, how much was right / of what it should find, how much it found / one number balancing both |

@@ -1,13 +1,18 @@
 """The structured claim: the fields a marketing claim is compiled into (Feature 1).
 
-Version 0, used by the M1 benchmark. Every field may be null, meaning "the claim does not say".
+Version 1. Every field may be null, meaning "the claim does not say".
+
+v0 -> v1 (after Mohamed's answer-key review, 2026-12-07): one claim can make several effects with
+different directions ("more strength, no side effects"), so outcomes and direction moved into a
+list of effects, each with its own specific measure ("bench press"); doses can be stated in
+servings ("2 tablets").
 """
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "claim-v0"
+SCHEMA_VERSION = "claim-v1"
 
 Outcome = Literal[
     "strength",
@@ -23,7 +28,19 @@ Outcome = Literal[
     "other",
 ]
 Direction = Literal["increase", "decrease", "support", "no_difference"]
-DoseUnit = Literal["mg", "g", "mcg"]
+DoseUnit = Literal["mg", "g", "mcg", "tablet", "capsule", "scoop", "serving"]
+
+
+class Effect(BaseModel):
+    outcome: Outcome
+    measure: str | None = Field(
+        description="The specific measure if the text names one, e.g. 'bench press', "
+        "'vertical jump', 'bloating'. null if only the general outcome is named."
+    )
+    direction: Direction | None = Field(
+        description="increase/decrease = claims a change; support = vague 'supports/helps'; "
+        "no_difference = claims no effect, equal effect, or that something does not happen."
+    )
 
 
 class StructuredClaim(BaseModel):
@@ -36,12 +53,8 @@ class StructuredClaim(BaseModel):
     dose_unit: DoseUnit | None
     duration_weeks: float | None = Field(description="How long it was taken, in weeks.")
     population: str | None = Field(description="Who it applies to, e.g. 'older adults'.")
-    outcomes: list[Outcome] = Field(description="Effects claimed; empty list if none.")
+    effects: list[Effect] = Field(description="Each effect claimed; empty list if none.")
     comparator: str | None = Field(description="What it is compared with, e.g. 'placebo'.")
-    direction: Direction | None = Field(
-        description="increase/decrease = claims a change; support = vague 'supports/helps'; "
-        "no_difference = claims no effect or equal effect."
-    )
     effect_size: str | None = Field(
         description="Size of effect as written, e.g. '30%' or '2.3 kg'."
     )

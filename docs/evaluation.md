@@ -119,4 +119,14 @@ Precision is computed over field values (230-260 per model), so it is less noisy
 
 **Explanations.** Each model wrote two-sentence explanations of three claims in English, Arabic, French and Japanese (`explanations` in each result file), waiting for Mohamed's review of English and Arabic (ADR-009). French and Japanese checks come in M7.
 
+**Answer-key review → schema claim-v1, prompt v2 (current).** Mohamed reviewed four items and found real gaps: item 6 states its dose as "2 tablets"; item 10 needs the specific measures (bench press, vertical jump, 100 yard dash); items 15 and 27 claim "no side effects" / "no bloating", which one direction per claim could not express. Schema `claim-v1` therefore has a list of effects, each with its own outcome, specific measure and direction, plus serving units (tablet, capsule, scoop, serving). Items 6, 10, 15 and 27 are `reviewed`; 26 are still `draft`. Effects are scored three ways: outcome categories, outcome + direction, and measures. The task is harder, so scores are lower than v1 and not comparable with it. Earlier runs are kept in `prompt-v0/` and `prompt-v1/`.
+
+| Model | Valid JSON | Field precision | Field recall | Field F1 | Outcomes F1 | Directions F1 | Measures F1 | Median latency | Peak GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen3.5:4b | 30/30 | 0.843 | 0.793 | 0.817 | 0.922 | 0.784 | 0.684 | 5.27 s | 77 °C |
+| phi4-mini | 30/30 | 0.812 | 0.839 | 0.825 | 0.876 | 0.781 | 0.550 | 4.34 s | 79 °C |
+| qwen3.5:2b | 30/30 | 0.726 | 0.733 | 0.729 | 0.828 | 0.727 | 0.304 | 4.28 s | 81 °C |
+
+On the four reviewed items: both qwen3.5:4b and phi4-mini got items 10, 15 and 27 mostly right; on item 6 qwen3.5:4b took the comparison's "5 g" as the dose, while phi4-mini found "2 tablets" but invented a strength effect and, on item 27, a "creatine HCl" form and a 0.25 g dose. qwen3.5:4b and phi4-mini are now close (F1 within 0.01); qwen3.5:4b keeps slightly higher precision and is clearly better at specific measures; qwen3.5:2b falls behind on the harder schema.
+
 **Not yet done:** BGE-M3 via Ollama vs the reference implementation (needs a download, waiting for approval).

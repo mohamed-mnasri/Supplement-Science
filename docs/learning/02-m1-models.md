@@ -33,12 +33,11 @@ Claim: "Take 5 g of creatine monohydrate daily for 8 weeks to boost bench press 
   "form": "creatine monohydrate",
   "dose_amount": 5,
   "dose_unit": "g",
-  "frequency": "daily",
   "duration_weeks": 8,
   "population": null,
-  "outcome": "strength",
-  "outcome_detail": "bench press strength",
-  "direction": "increase",
+  "effects": [
+    {"outcome": "strength", "measure": "bench press strength", "direction": "increase"}
+  ],
   "comparator": null
 }
 ```
@@ -100,7 +99,8 @@ cosine = 17 / (3.742 × 4.583) = 0.991
 1. **The first try failed, and that taught something.** The models scored badly at first (F1 around 0.65). They were writing "other" for "INCREASE MUSCLE STRENGTH". The reason: the instructions never told them what "strength" or "absorption" meant; that list only existed in the schema. After listing every allowed value with examples, scores rose to about 0.85-0.89. Lesson: a model only knows what you tell it.
 2. **qwen3.5:4b invents the fewest facts.** Its precision was 0.90: about 9 in 10 values it filled in were right. phi4-mini found slightly more (higher recall) but also invented more (precision 0.79). For an evidence app, inventing is worse than leaving a field "unknown", so qwen3.5:4b is the recommendation.
 3. **Your laptop gets hot fast.** At full GPU, every model reached about 80 °C within 3-4 minutes, which is our pause limit. With half of the model moved to the CPU (`num_gpu` 18), the GPU stayed at 69 °C and the answers were just as good, but each claim took about 14 seconds instead of 5. So: full GPU for one-off questions, half GPU for long batch jobs.
-4. **These numbers are provisional.** The correct answers were written by me and you have not checked them yet. Your review can change them.
+4. **Your review changed the design.** You spotted that item 6 states its dose as "2 tablets", that item 10 needs the specific tests (bench press, vertical jump, 100 yard dash), and that "no side effects" and "no bloating" had nowhere to go. One claim can say "more strength" and "no bloating" at the same time, so a single "direction" for the whole claim was wrong. The format now has a list of **effects**, each with its own outcome, specific measure and direction, and doses can be in tablets, capsules or scoops. With this harder format qwen3.5:4b and phi4-mini are close (F1 0.82 vs 0.83), but qwen3.5:4b still invents slightly less and is much better at the specific measures, so it stays the recommendation.
+5. **These numbers are still provisional.** You checked 4 of the 30 answers; the other 26 are still my drafts.
 
 Full numbers: [docs/evaluation.md](../evaluation.md) section 7. The decision written up: [ADR-025](../decisions/ADR-025-main-llm.md).
 

@@ -1,10 +1,25 @@
-"""Writes eval/bench/m1_claims.jsonl. Gold answers drafted by Claude; review_status
-stays "draft" until Mohamed checks them. Development benchmark only, never the frozen set."""
+"""Writes eval/bench/m1_claims.jsonl (schema claim-v1).
+
+Gold answers drafted by Claude. Items Mohamed has checked are marked review_status "reviewed"
+(provenance human_reviewed); the rest stay "draft". Development benchmark only, never the
+frozen set.
+
+Review history:
+- 2026-12-07 Mohamed: item 6 dose is stated as "2 tablets"; item 10 needs the specific measures
+  (bench press, vertical jump, 100 yard dash); item 15 "No Side Effects" was not captured;
+  item 27 "no bloating" was unclear. Led to claim-v1: one direction per effect, a specific
+  measure per effect, and serving units (tablet, capsule, scoop, serving).
+"""
 
 import json
 from pathlib import Path
 
 N = None
+REVIEWED = {6, 10, 15, 27}
+
+
+def e(outcome, measure=N, direction=N):
+    return {"outcome": outcome, "measure": measure, "direction": direction}
 
 
 def g(
@@ -14,9 +29,8 @@ def g(
     dose_unit=N,
     duration_weeks=N,
     population=N,
-    outcomes=(),
+    effects=(),
     comparator=N,
-    direction=N,
     effect_size=N,
     study_cited=False,
 ):
@@ -27,40 +41,50 @@ def g(
         "dose_unit": dose_unit,
         "duration_weeks": duration_weeks,
         "population": population,
-        "outcomes": sorted(outcomes),
+        "effects": list(effects),
         "comparator": comparator,
-        "direction": direction,
         "effect_size": effect_size,
         "study_cited": study_cited,
     }
 
 
+UP, SUP, SAME, DOWN = "increase", "support", "no_difference", "decrease"
 D = "dsld"
 ITEMS = [
-    (D, 14657, "INCREASE MUSCLE STRENGTH", g(outcomes=["strength"], direction="increase")),
+    (D, 14657, "INCREASE MUSCLE STRENGTH", g(effects=[e("strength", N, UP)])),
     (
         D,
         15499,
         "ACCELERATES POWER AND RECOVERY FROM EXERCISE",
-        g(outcomes=["power", "recovery"], direction="increase"),
+        g(effects=[e("power", N, UP), e("recovery", N, UP)]),
     ),
     (
         D,
         15499,
         "Adding the recommended amount of creatine to your daily regiment will help support your muscle strength, power and recovery from high-intensity exercise.",
-        g(["creatine"], outcomes=["strength", "power", "recovery"], direction="support"),
+        g(["creatine"], effects=[e("strength", N, SUP), e("power", N, SUP), e("recovery", N, SUP)]),
     ),
     (
         D,
         15499,
         "Creatine also enhances the ability to produce higher muscular force, especially during short bouts of maximal exercise. This can result in increased reps during lifting!",
-        g(["creatine"], outcomes=["strength"], direction="increase"),
+        g(
+            ["creatine"],
+            effects=[
+                e("strength", "muscular force", UP),
+                e("endurance", "reps during lifting", UP),
+            ],
+        ),
     ),
     (
         D,
         180771,
         "A study from the Journal of American Dietetic Association shows that creatine supplementation enhances muscular performance during high-intensity resistance exercise.",
-        g(["creatine"], outcomes=["performance"], direction="increase", study_cited=True),
+        g(
+            ["creatine"],
+            effects=[e("performance", "muscular performance during resistance exercise", UP)],
+            study_cited=True,
+        ),
     ),
     (
         D,
@@ -68,9 +92,10 @@ ITEMS = [
         "The cutting-edge creatine that is clinically proven to be more efficient than ordinary creatine monohydrate. Not only does more get into your muscles, it provides the power of 5 grams of creatine monohydrate in only 2 easy-to-swallow tablets!",
         g(
             ["creatine"],
-            outcomes=["absorption"],
-            comparator="creatine monohydrate",
-            direction="increase",
+            dose_amount=2,
+            dose_unit="tablet",
+            effects=[e("absorption", "creatine getting into muscles", UP)],
+            comparator="5 grams of creatine monohydrate",
             study_cited=True,
         ),
     ),
@@ -82,8 +107,7 @@ ITEMS = [
             ["creatine"],
             dose_amount=5250,
             dose_unit="mg",
-            outcomes=["strength", "recovery"],
-            direction="increase",
+            effects=[e("strength", N, UP), e("recovery", N, UP)],
             study_cited=True,
         ),
     ),
@@ -95,8 +119,7 @@ ITEMS = [
             ["creatine"],
             form="creatine monohydrate",
             population="bodybuilders, powerlifters and endurance athletes",
-            outcomes=["strength", "power", "muscle_mass"],
-            direction="increase",
+            effects=[e("strength", N, UP), e("power", N, UP), e("muscle_mass", N, UP)],
         ),
     ),
     (
@@ -107,9 +130,8 @@ ITEMS = [
             ["creatine"],
             form="creatine HCl",
             population="healthy young adults",
-            outcomes=["absorption"],
+            effects=[e("absorption", "muscle creatine uptake", UP)],
             comparator="creatine monohydrate",
-            direction="increase",
             effect_size="189%",
             study_cited=True,
         ),
@@ -118,13 +140,20 @@ ITEMS = [
         D,
         25606,
         "This scientifically advanced complex has been clinically shown to dramatically increase bench press, vertical jump and 100 yard dash performance!",
-        g(outcomes=["strength", "power", "speed"], direction="increase", study_cited=True),
+        g(
+            effects=[
+                e("strength", "bench press", UP),
+                e("power", "vertical jump", UP),
+                e("speed", "100 yard dash", UP),
+            ],
+            study_cited=True,
+        ),
     ),
     (
         D,
         25712,
         "30% INCREASE IN MUSCLE STRENGTH COMPARED TO PLACEBO",
-        g(outcomes=["strength"], comparator="placebo", direction="increase", effect_size="30%"),
+        g(effects=[e("strength", N, UP)], comparator="placebo", effect_size="30%"),
     ),
     (
         D,
@@ -134,9 +163,8 @@ ITEMS = [
             ["whey protein", "leucine"],
             duration_weeks=8,
             population="athletes doing intense resistance training",
-            outcomes=["muscle_mass", "strength"],
+            effects=[e("muscle_mass", N, UP), e("strength", N, UP)],
             comparator="placebo",
-            direction="increase",
             study_cited=True,
         ),
     ),
@@ -147,9 +175,11 @@ ITEMS = [
         g(
             duration_weeks=8,
             population="healthy male volunteers",
-            outcomes=["strength", "endurance"],
+            effects=[
+                e("strength", "maximal muscle strength", SAME),
+                e("endurance", "muscle endurance", SAME),
+            ],
             comparator="2 sets of resistance training without supplement",
-            direction="no_difference",
             study_cited=True,
         ),
     ),
@@ -157,19 +187,23 @@ ITEMS = [
         D,
         25712,
         "Digestive Enzyme Blend for 12% Greater Protein Breakdown",
-        g(["digestive enzyme blend"], outcomes=["other"], direction="increase", effect_size="12%"),
+        g(
+            ["digestive enzyme blend"],
+            effects=[e("other", "protein breakdown", UP)],
+            effect_size="12%",
+        ),
     ),
     (
         D,
         2608,
         "Strength Endurance Recovery No Loading- No Side Effects",
-        g(outcomes=["strength", "endurance", "recovery", "side_effects"]),
+        g(effects=[e("strength"), e("endurance"), e("recovery"), e("side_effects", N, SAME)]),
     ),
     (
         D,
         2699,
         "In the body, creatine is converted to creatine phosphate which helps to fuel skeletal muscles and provides support for immediate energy production during high-intensity workouts",
-        g(["creatine"], outcomes=["energy"], direction="support"),
+        g(["creatine"], effects=[e("energy", "immediate energy production", SUP)]),
     ),
     (
         D,
@@ -179,39 +213,48 @@ ITEMS = [
             ["creatine", "amino acids"],
             dose_amount=5250,
             dose_unit="mg",
-            outcomes=["muscle_mass"],
-            direction="increase",
+            effects=[e("muscle_mass", N, UP)],
         ),
     ),
     (
         D,
         31016,
         "Supplementing with creatine will also help replenish muscle creatine.",
-        g(["creatine"], outcomes=["absorption"], direction="increase"),
+        g(["creatine"], effects=[e("absorption", "muscle creatine", UP)]),
     ),
     (
         D,
         31127,
         "ENHANCE Power & Nutrient Delivery to Fuel Lean Muscle & Endurance",
-        g(outcomes=["power", "absorption", "muscle_mass", "endurance"], direction="increase"),
+        g(
+            effects=[
+                e("power", N, UP),
+                e("absorption", "nutrient delivery", UP),
+                e("muscle_mass", "lean muscle", UP),
+                e("endurance", N, UP),
+            ]
+        ),
     ),
     (
         D,
         25595,
         "The components in this program help increase your endurance and provide the necessary firepower you need to boost your workouts.",
-        g(outcomes=["endurance", "performance"], direction="increase"),
+        g(effects=[e("endurance", N, UP), e("performance", "workouts", UP)]),
     ),
     (
         D,
         221132,
         "Clinically studied ingredients backed by real science. More strength. More power. Bigger gains.",
-        g(outcomes=["strength", "power", "muscle_mass"], direction="increase", study_cited=True),
+        g(
+            effects=[e("strength", N, UP), e("power", N, UP), e("muscle_mass", N, UP)],
+            study_cited=True,
+        ),
     ),
     (
         D,
         177867,
         "Increase strength and power",
-        g(outcomes=["strength", "power"], direction="increase"),
+        g(effects=[e("strength", N, UP), e("power", N, UP)]),
     ),
     (
         D,
@@ -223,7 +266,7 @@ ITEMS = [
         D,
         21015,
         "HELPS IMPROVE ATHLETIC PERFORMANCE",
-        g(outcomes=["performance"], direction="increase"),
+        g(effects=[e("performance", "athletic performance", UP)]),
     ),
     (
         "curated",
@@ -235,8 +278,7 @@ ITEMS = [
             dose_amount=5,
             dose_unit="g",
             duration_weeks=8,
-            outcomes=["strength"],
-            direction="increase",
+            effects=[e("strength", "bench press strength", UP)],
         ),
     ),
     (
@@ -250,8 +292,7 @@ ITEMS = [
             dose_unit="g",
             duration_weeks=4,
             population="female soccer players",
-            outcomes=["speed"],
-            direction="increase",
+            effects=[e("speed", "sprint performance", UP)],
         ),
     ),
     (
@@ -261,9 +302,11 @@ ITEMS = [
         g(
             ["creatine"],
             form="buffered creatine",
-            outcomes=["side_effects"],
+            effects=[
+                e("other", "effective at 1/4 the dose", N),
+                e("side_effects", "bloating", SAME),
+            ],
             comparator="regular creatine",
-            direction="decrease",
         ),
     ),
     (
@@ -273,9 +316,8 @@ ITEMS = [
         g(
             duration_weeks=12,
             population="older adults",
-            outcomes=["muscle_mass"],
+            effects=[e("muscle_mass", "lean muscle mass", UP)],
             comparator="placebo",
-            direction="increase",
             effect_size="2.3 kg",
             study_cited=True,
         ),
@@ -284,7 +326,7 @@ ITEMS = [
         "curated",
         None,
         "Creatine does not cause hair loss.",
-        g(["creatine"], outcomes=["side_effects"], direction="no_difference"),
+        g(["creatine"], effects=[e("side_effects", "hair loss", SAME)]),
     ),
     (
         "curated",
@@ -295,8 +337,7 @@ ITEMS = [
             form="creatine nitrate",
             dose_amount=750,
             dose_unit="mg",
-            outcomes=["recovery"],
-            direction="increase",
+            effects=[e("recovery", "recovery between sets", UP)],
         ),
     ),
 ]
@@ -304,6 +345,7 @@ ITEMS = [
 out = Path(__file__).with_name("m1_claims.jsonl")
 with out.open("w", encoding="utf-8", newline="\n") as f:
     for i, (origin, dsld_id, text, gold) in enumerate(ITEMS, 1):
+        reviewed = i in REVIEWED
         f.write(
             json.dumps(
                 {
@@ -311,8 +353,10 @@ with out.open("w", encoding="utf-8", newline="\n") as f:
                     "origin": origin,
                     "dsld_id": dsld_id,
                     "text": text,
-                    "provenance": "synthetic",
-                    "review_status": "draft",
+                    "provenance": "human_reviewed" if reviewed else "synthetic",
+                    "review_status": "reviewed" if reviewed else "draft",
+                    "reviewed_by": "Mohamed" if reviewed else None,
+                    "schema_version": "claim-v1",
                     "gold": gold,
                 },
                 ensure_ascii=False,

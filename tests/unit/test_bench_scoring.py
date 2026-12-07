@@ -9,17 +9,25 @@ def gold(**kw):
         "dose_unit": None,
         "duration_weeks": None,
         "population": None,
-        "outcomes": [],
+        "effects": [],
         "comparator": None,
-        "direction": None,
         "effect_size": None,
         "study_cited": False,
     }
     return base | kw
 
 
+def eff(outcome, measure=None, direction=None):
+    return {"outcome": outcome, "measure": measure, "direction": direction}
+
+
 def test_perfect_answer_has_no_errors() -> None:
-    g = gold(ingredients=["creatine"], dose_amount=5, dose_unit="g", outcomes=["strength"])
+    g = gold(
+        ingredients=["creatine"],
+        dose_amount=2,
+        dose_unit="tablet",
+        effects=[eff("strength", "bench press", "increase")],
+    )
     counts = score_fields(g, g)
     assert all(c.fp == 0 and c.fn == 0 for c in counts.values())
 
@@ -34,17 +42,22 @@ def test_missed_dose_is_a_false_negative() -> None:
     assert (counts["dose_amount"].fp, counts["dose_amount"].fn) == (0, 1)
 
 
-def test_wrong_value_counts_as_both() -> None:
-    counts = score_fields(gold(direction="support"), gold(direction="increase"))
-    assert (counts["direction"].fp, counts["direction"].fn) == (1, 1)
-
-
-def test_outcomes_scored_per_item() -> None:
-    counts = score_fields(
-        gold(outcomes=["strength", "energy"]), gold(outcomes=["strength", "power"])
+def test_each_effect_keeps_its_own_direction() -> None:
+    g = gold(
+        effects=[eff("strength", None, "increase"), eff("side_effects", None, "no_difference")]
     )
-    c = counts["outcomes"]
-    assert (c.tp, c.fp, c.fn) == (1, 1, 1)
+    p = gold(effects=[eff("strength", None, "increase"), eff("side_effects", None, "increase")])
+    counts = score_fields(p, g)
+    assert (counts["outcomes"].tp, counts["outcomes"].fp, counts["outcomes"].fn) == (2, 0, 0)
+    d = counts["effect_directions"]
+    assert (d.tp, d.fp, d.fn) == (1, 1, 1)
+
+
+def test_measures_must_match_outcome_and_wording() -> None:
+    g = gold(effects=[eff("strength", "bench press"), eff("power", "vertical jump")])
+    p = gold(effects=[eff("strength", "bench press performance"), eff("power", "sprint")])
+    m = score_fields(p, g)["measures"]
+    assert (m.tp, m.fp, m.fn) == (1, 1, 1)
 
 
 def test_text_match_tolerates_wording() -> None:

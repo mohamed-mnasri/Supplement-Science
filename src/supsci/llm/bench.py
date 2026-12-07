@@ -18,10 +18,12 @@ from pydantic import ValidationError
 from supsci.llm.ollama import chat
 from supsci.llm.schema import SCHEMA_VERSION, StructuredClaim
 
-PROMPT_VERSION = "extract-claim-v1"
+PROMPT_VERSION = "extract-claim-v2"
 
 # v0 did not list the allowed outcome values in the prompt, only in the JSON schema, and the
 # models mapped "strength" to "other" or "absorption" (results in eval/results/m1/prompt-v0).
+# v1 listed them (eval/results/m1/prompt-v1). v2 follows schema claim-v1: effects with their
+# own measure and direction, and serving units, after Mohamed's answer-key review.
 SYSTEM_PROMPT = """You turn one supplement marketing claim into structured fields.
 
 Fields:
@@ -29,26 +31,31 @@ Fields:
   ("creatine", not "creatine monohydrate"). null if the text names no substance.
 - form: the specific chemical or branded form if named, e.g. "creatine monohydrate",
   "creatine HCl". null otherwise.
-- dose_amount and dose_unit: the amount as a number and its unit (mg, g or mcg), exactly as
-  written. null if not stated.
+- dose_amount and dose_unit: the amount of THIS product as a number, with its unit: mg, g, mcg,
+  or a serving unit (tablet, capsule, scoop, serving), e.g. "2 tablets" -> 2, "tablet".
+  null if not stated.
 - duration_weeks: how long, in weeks. null if not stated.
 - population: who, e.g. "older adults". null if not stated.
-- outcomes: a list chosen ONLY from these values:
-    strength (muscle strength, force, bench press, lifting)
-    power (explosive power, jumps)
-    endurance (stamina, endurance)
-    speed (sprints, running speed)
-    muscle_mass (muscle size, lean muscle, gains, building muscle)
-    recovery (recovery between sets or after exercise)
-    performance (athletic, exercise or workout performance in general)
-    energy (energy, ATP)
-    absorption (uptake, delivery, muscle creatine levels)
-    side_effects (bloating, hair loss, side effects)
-    other (any other effect)
+- effects: one entry per effect the claim makes. Each entry has:
+  - outcome, chosen ONLY from:
+      strength (muscle strength, force, bench press, lifting)
+      power (explosive power, jumps)
+      endurance (stamina, endurance, more reps)
+      speed (sprints, running speed)
+      muscle_mass (muscle size, lean muscle, gains, building muscle)
+      recovery (recovery between sets or after exercise)
+      performance (athletic, exercise or workout performance in general)
+      energy (energy, ATP)
+      absorption (uptake, delivery, muscle creatine levels)
+      side_effects (bloating, hair loss, side effects)
+      other (any other effect)
+  - measure: the specific measure if the text names one, e.g. "bench press", "vertical jump",
+    "bloating"; null if only the general outcome is named.
+  - direction: "increase" or "decrease" for a claimed change; "support" for vague wording such
+    as "supports" or "helps fuel"; "no_difference" for no effect, equal effect, or a claim that
+    something does NOT happen (e.g. "no side effects", "no bloating"); null if not stated.
   Use an empty list if no effect is claimed.
 - comparator: what it is compared with, e.g. "placebo". null if no comparison.
-- direction: "increase" or "decrease" for a claimed change; "support" for vague wording such as
-  "supports" or "helps fuel"; "no_difference" for no effect or equal effect; null if none.
 - effect_size: the size of the effect as written, e.g. "30%". null if not stated.
 - study_cited: true if the text mentions a study, clinical proof or research.
 
@@ -56,9 +63,8 @@ Rules: use only what the claim text itself says. Never add facts, typical doses 
 populations. When unsure, use null. Answer with JSON only."""
 
 TEXT_FIELDS = ("form", "population", "comparator", "effect_size")
-EXACT_FIELDS = ("dose_unit", "direction", "study_cited")
+EXACT_FIELDS = ("dose_unit", "study_cited")
 NUMBER_FIELDS = ("dose_amount", "duration_weeks")
-SET_FIELDS = ("ingredients", "outcomes")
 
 
 @dataclass
@@ -106,12 +112,35 @@ def _compare(pred: Any, gold: Any, same: bool) -> Counts:
     return Counts(tp=1) if same else Counts(fp=1, fn=1)
 
 
+def _set_counts(pred: set[str], gold: set[str]) -> Counts:
+    return Counts(tp=len(pred & gold), fp=len(pred - gold), fn=len(gold - pred))
+
+
+def _measure_counts(pred: list[dict[str, Any]], gold: list[dict[str, Any]]) -> Counts:
+    """A gold measure is found when a predicted effect with the same outcome has a matching
+    measure. Predicted measures that match no gold measure count as invented."""
+    pm = [(p["outcome"], p["measure"]) for p in pred if p.get("measure")]
+    gm = [(g["outcome"], g["measure"]) for g in gold if g.get("measure")]
+    c = Counts()
+    unused = list(pm)
+    for outcome, measure in gm:
+        hit = next((x for x in unused if x[0] == outcome and text_match(x[1], measure)), None)
+        if hit:
+            unused.remove(hit)
+            c.tp += 1
+        else:
+            c.fn += 1
+    c.fp += len(unused)
+    return c
+
+
 def score_fields(pred: dict[str, Any], gold: dict[str, Any]) -> dict[str, Counts]:
     """Compare one model answer with the gold answer, field by field.
 
     A value where gold is null counts as invented (false positive); null where gold has a
-    value counts as missed (false negative). Doses are compared as written: amount and unit
-    separately, so "5 g" vs "5000 mg" is currently counted as wrong (open question for M1).
+    value counts as missed (false negative). Effects are scored three ways: outcome categories,
+    outcome + direction pairs, and specific measures. Doses are compared as written: amount and
+    unit separately, so "5 g" vs "5000 mg" is currently counted as wrong (open question for M1).
     """
     out: dict[str, Counts] = {}
     for f in TEXT_FIELDS:
@@ -123,10 +152,17 @@ def score_fields(pred: dict[str, Any], gold: dict[str, Any]) -> dict[str, Counts
     for f in NUMBER_FIELDS:
         p, g = pred.get(f), gold.get(f)
         out[f] = _compare(p, g, p is not None and g is not None and abs(p - g) < 1e-6)
-    for f in SET_FIELDS:
-        ps = {" ".join(sorted(_tokens(x))) for x in (pred.get(f) or [])}
-        gs = {" ".join(sorted(_tokens(x))) for x in (gold.get(f) or [])}
-        out[f] = Counts(tp=len(ps & gs), fp=len(ps - gs), fn=len(gs - ps))
+    out["ingredients"] = _set_counts(
+        {" ".join(sorted(_tokens(x))) for x in (pred.get("ingredients") or [])},
+        {" ".join(sorted(_tokens(x))) for x in (gold.get("ingredients") or [])},
+    )
+    pe, ge = pred.get("effects") or [], gold.get("effects") or []
+    out["outcomes"] = _set_counts({e["outcome"] for e in pe}, {e["outcome"] for e in ge})
+    out["effect_directions"] = _set_counts(
+        {f"{e['outcome']}|{e.get('direction')}" for e in pe},
+        {f"{e['outcome']}|{e.get('direction')}" for e in ge},
+    )
+    out["measures"] = _measure_counts(pe, ge)
     return out
 
 
