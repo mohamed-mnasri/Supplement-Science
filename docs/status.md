@@ -4,11 +4,12 @@ Last updated: 2026-12-07
 
 | Item | State |
 | --- | --- |
-| Current phase | Phase 5: milestone plan (started 2026-12-07) |
-| Last gate passed | Phase 4 environment setup and validation merged 2026-12-07 (PR #4) |
-| Next step | Mohamed reviews `docs/plan.md`, `docs/evaluation.md`, ADR-023 and ADR-024 |
-| Next gate | Plan approved before Phase 6 milestone M0 (skeleton) |
+| Current phase | Phase 6: implementation, milestone M0 skeleton (built 2026-12-07, PR open) |
+| Last gate passed | Phase 5 milestone plan approved 2026-12-07 (PR #5) |
+| Next step | M1 model benchmark (lesson first) |
+| Next gate | M0 PR merged |
 | Schedule | None; work proceeds at Mohamed's pace |
+| Mohamed's queued parts | See `docs/learning-log.md` |
 
 ## Blockers
 

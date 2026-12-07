@@ -22,3 +22,14 @@ crash.log
 data/raw/
 data/interim/
 *.parquet
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/
+
+# Coverage
+.coverage
+htmlcov/

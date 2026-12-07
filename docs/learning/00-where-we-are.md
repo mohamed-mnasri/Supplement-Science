@@ -199,8 +199,125 @@ The decisions worth being able to explain in an interview:
 
 ---
 
-## 6. What happens next
+## 6. Where the code lives
 
-Phase 5 is the plan for building (`docs/plan.md`). From now on, each milestone starts with a short explanation of the concepts **before** any code, and in each one you write or explain a meaningful piece yourself. Routine boilerplate I build and mention; the parts that carry real decisions, we do together.
+The project has three homes, each with one job:
 
-When you have read this, send me your answers to a few of the questions above (any you like, rough is fine). That tells me what to explain more, and we start the first milestone only when you are comfortable.
+| Home | Job | Can it run code? |
+| --- | --- | --- |
+| **GitHub** (`mohamed-mnasri/Supplement-Science`) | The master copy: every version, every pull request | No (it runs automatic checks, see CI below) |
+| **Your PC folder** (`C:\Users\Mohamed\Desktop\PROJECTS\portfolio\Supplement_Science`) | Where the code actually runs, with your GPU, Docker and Ollama | Yes |
+| **The project's shared folder** (`/mnt/project-files/Supplement_Science`) | A read-only copy, refreshed after each milestone, so you can read the docs anywhere | No |
+
+Changes always go PC folder → pull request → GitHub. Nobody edits the shared copy directly.
+
+---
+
+## 7. Progress so far
+
+Updated at the end of every milestone. Each milestone has its own lesson in this folder.
+
+| Milestone | What it gave us, in plain words | Lesson |
+| --- | --- | --- |
+| Phases 0-5 | Goals, real-data check, design, laptop setup, the build plan | This guide |
+| M0 Skeleton | An empty but working project: Python package with a `supsci` command, a database container on port 55432 with pgvector switched on, the first migration, a dbt connection, tests, and automatic checks on GitHub | [01-m0-skeleton.md](01-m0-skeleton.md) |
+
+### How to see M0 working on your laptop
+
+Open PowerShell in the project folder and run, one line at a time:
+
+```powershell
+docker compose up -d
+uv run supsci doctor
+uv run pytest
+```
+
+`doctor` should print the PostgreSQL and pgvector versions; `pytest` should say all tests passed.
+
+---
+
+## 8. Glossary
+
+Every new term from every milestone lands here, in plain words. Grouped by topic; look up anything you forget.
+
+### AI and RAG
+
+| Term | Plain meaning |
+| --- | --- |
+| LLM | A program trained on lots of text that writes text by predicting the next word |
+| Parameters (e.g. "4B") | The numbers inside a model that were learned in training; 4B = 4 billion. More usually means smarter but bigger and slower |
+| Quantisation (e.g. "4-bit") | Storing those numbers with less precision so the model fits in less memory, at a small cost in quality |
+| Hallucination | A confident-sounding answer the model made up |
+| RAG | Retrieval-Augmented Generation: search trusted documents first, then let the model answer from them with citations |
+| Corpus | The collection of documents we search |
+| Chunk | A paragraph-sized piece of a document |
+| Embedding / vector | A list of numbers (1,024 for BGE-M3) representing a text's meaning |
+| Cosine similarity | A score of how close two embeddings point; 1 = same meaning, 0 = unrelated |
+| Full-text search | Keyword search |
+| Hybrid search | Keyword + vector search, results merged |
+| Prompt | The instructions and text sent to the LLM |
+| Grounded | Every statement in an answer comes from the retrieved sources |
+
+### Data and databases
+
+| Term | Plain meaning |
+| --- | --- |
+| Database / table / row | Organised storage: tables of rows, like spreadsheets that programs query |
+| SQL | The language for asking a database questions |
+| PostgreSQL | Our database |
+| pgvector | Add-on that lets PostgreSQL store embeddings and find the closest ones |
+| Schema | A folder inside the database grouping related tables (`raw`, `app`, `eval`, `staging`, `core`) |
+| Migration | A numbered script that changes the database structure one step at a time; can move forward (upgrade) and back (downgrade) |
+| Alembic | The tool that runs our migrations for the tables the app writes to |
+| dbt | The tool that turns raw downloads into clean tables using SQL, and tests the data |
+| API | A way for programs to ask another program for data over the web |
+| Licence (CC BY, CC0) | The rules for reusing a document; CC BY = reuse with credit, CC0 = no conditions |
+
+### Code and tools
+
+| Term | Plain meaning |
+| --- | --- |
+| Dependency | A library written by others that our code uses |
+| Virtual environment (`.venv`) | A private folder of libraries for one project |
+| `pyproject.toml` | The project's ID card and shopping list of libraries |
+| Lock file (`uv.lock`) | The receipt: exact versions installed, so every machine matches |
+| uv | Installs Python and the libraries, creates `.venv`, writes the lock file |
+| Package (`supsci`) | Our own code, organised in folders so it can be installed and imported |
+| CLI | Command-line interface: a program you run by typing, like `uv run supsci doctor` |
+| Ruff | Checks code style and common mistakes |
+| Pyright | Checks types (text vs number, etc.) before the code runs |
+| pytest / test | Runs small functions that check our code gives the right answer |
+| `.env` / `.env.example` | Secret settings file (never on GitHub) and its harmless public template |
+
+### Running things
+
+| Term | Plain meaning |
+| --- | --- |
+| Container | A sealed box with a program and everything it needs |
+| Image | The frozen template a container is started from (a recipe) |
+| Volume | Storage outside the container so data survives deleting it (a fridge) |
+| Port | A numbered door a program listens on; ours: Windows 55432 → container 5432 |
+| Docker / Docker Compose | Runs containers / starts several from one file (`compose.yaml`) |
+| Healthcheck | A command Docker runs regularly to see if the program inside is ready |
+| Kubernetes | Runs containers like in production: restarts, schedules, limits resources |
+| kind | A small Kubernetes cluster running inside Docker on the laptop |
+| Terraform | Describes infrastructure in text files, creates it, and spots drift |
+| Ollama | Runs AI models locally at `localhost:11434` |
+
+### Working with GitHub
+
+| Term | Plain meaning |
+| --- | --- |
+| Commit | A saved snapshot of changes with a message |
+| Branch | A separate line of work, merged back when done |
+| Pull request (PR) | A proposal to merge a branch, reviewed before merging |
+| CI | GitHub runs the checks automatically on every PR (red cross = something failed) |
+| ADR | A one-page note recording a decision: problem, options, choice, why |
+
+---
+
+## 9. What happens next
+
+Each milestone starts with a short lesson **before** any code, and in each one you write or explain a meaningful piece yourself. Routine boilerplate I build and mention; the parts that carry real decisions, we do together. Your queued parts are listed in [../learning-log.md](../learning-log.md).
+
+When you have time, send rough answers to any check-yourself question. That tells me what to explain more.
