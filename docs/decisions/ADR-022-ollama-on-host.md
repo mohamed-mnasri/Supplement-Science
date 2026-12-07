@@ -1,6 +1,6 @@
 # ADR-022: Ollama on the Windows host; 3-4B model; thermal limits
 
-- **Status:** Proposed 2026-12-07 (Phase 3; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
 - **Depends on:** ADR-017, ADR-021, Environment Readiness Report
 
 ## Problem
@@ -13,7 +13,7 @@ The RTX 2060 laptop GPU has 6 GB of VRAM (about 4 GB free), the laptop runs hot,
 - B: Ollama in the cluster with GPU passthrough.
 - C: CPU-only inference in the cluster.
 
-## Decision (recommended)
+## Decision
 
 **A.** A 3-4B instruction model at 4-bit plus BGE-M3; one request at a time; at most two loaded models; GPU-layer limits for sustained jobs so the CPU shares the load; GPU temperature logged during benchmarks with a pause threshold.
 

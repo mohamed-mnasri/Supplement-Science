@@ -1,6 +1,6 @@
 # ADR-006: Repository location and visibility
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-06)
+- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-06). Clone location superseded by ADR-020 on 2026-12-07.
 - **Depends on:** None
 
 ## Context

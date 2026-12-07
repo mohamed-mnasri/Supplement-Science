@@ -1,6 +1,6 @@
 # Environment
 
-Phase 3 Environment Readiness Report, 2026-12-07. Status: **awaiting Mohamed's approval** (gate to Phase 4: installation). Phase 4 adds setup steps and validation results to this file.
+Phase 3 Environment Readiness Report, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #3; Docker VM capped at 10 GB). Section 10 is the Phase 4 setup guide; section 11 will hold the validation results.
 
 **Summary: ready with limitations.** The laptop can run the whole design: a 4B model and the embedding model fit in the RTX 2060's 6 GB of video memory, and 32 GB of RAM is enough for a small local cluster if memory is capped. The environment is **Windows only**: there is no Linux distribution installed, only Docker Desktop's internal `docker-desktop` WSL distro. Every command in this project therefore runs in **Windows PowerShell**, and everything Linux-based runs inside Docker containers. Missing tools: Terraform, kind, and a project Python version. The main risks are memory pressure from other apps and laptop thermals.
 
@@ -79,7 +79,7 @@ flowchart TB
 | Workload | RAM | VRAM |
 | --- | --- | --- |
 | Windows + other apps | about 14-16 GB (observed pressure) | about 1.8 GB (desktop) |
-| Docker Desktop VM cap | **10-12 GB** (proposed `.wslconfig`, needs approval) | |
+| Docker Desktop VM cap | **10 GB** (approved) | |
 | inside it: kind node, Postgres, api, jobs | about 5-7 GB | |
 | inside it: Prometheus + Grafana | about 1 GB | |
 | Ollama: 4B model, 4-bit (about 3 GB) + BGE-M3 (about 1.2 GB) | about 1-2 GB RAM | about 4 GB at full offload |
@@ -100,7 +100,7 @@ The 4B model and BGE-M3 together nearly fill the free VRAM, so the default is to
 
 ## 6. Compatibility concerns
 
-1. **No Linux distro.** ADR-006 assumed a WSL2 Ubuntu clone; that does not exist. ADR-020 (proposed) moves development to Windows + Docker Desktop.
+1. **No Linux distro.** ADR-006 assumed a WSL2 Ubuntu clone; that does not exist. ADR-020 moves development to Windows + Docker Desktop.
 2. **Windows paths in containers.** Bind mounts from Windows into Docker Desktop are slower; Compose mounts only source code, and data lives in Docker volumes.
 3. **Line endings.** Git on Windows can convert scripts to CRLF and break them in Linux containers; a `.gitattributes` file forces LF for `*.sh`, `*.sql`, `*.py`, `*.yaml`.
 4. **Containers reaching Ollama.** Ollama listens on 127.0.0.1 by default. Phase 4 tests `host.docker.internal:11434` from a container; if it fails, Ollama's bind address changes, with the Windows firewall limiting access to local networks only.
@@ -120,7 +120,7 @@ The 4B model and BGE-M3 together nearly fill the free VRAM, so the default is to
 | # | Step | Command run in |
 | --- | --- | --- |
 | 1 | Start Docker Desktop; confirm the engine and its memory | PowerShell |
-| 2 | Cap the Docker VM memory with `%USERPROFILE%\.wslconfig` (10-12 GB) | PowerShell / Notepad |
+| 2 | Cap the Docker VM memory with `%USERPROFILE%\.wslconfig` (10 GB, approved) | PowerShell / Notepad |
 | 3 | Clone the repo to `D:\projects\supplement-science`; add `.gitattributes` | PowerShell |
 | 4 | Install Python 3.13 for the project with uv (no change to system Python) | PowerShell |
 | 5 | Install Terraform and kind (official Windows binaries or winget) | PowerShell |
@@ -131,4 +131,115 @@ Each step will come with purpose, exact command, expected output, verification, 
 
 ## 9. Setup blockers
 
-None. Three decisions are proposed: ADR-020 to ADR-022.
+None. ADR-020 to ADR-022 approved 2026-12-07.
+
+## 10. Phase 4 setup guide (Windows PowerShell only)
+
+Approved by Mohamed 2026-12-07. Run every command in **Windows PowerShell** (normal user unless a step says otherwise). Open it with: Windows key, type `PowerShell`, Enter. Paste one block at a time.
+
+### Step 1. Cap Docker Desktop's memory at 10 GB
+
+- **Purpose:** Docker Desktop runs Linux containers inside a small WSL2 virtual machine. Without a cap it may take up to 16 GB, and Windows already uses most of the rest.
+- **Command:**
+  ```powershell
+  "[wsl2]`nmemory=10GB" | Set-Content -Encoding ascii "$env:USERPROFILE\.wslconfig"
+  wsl --shutdown
+  ```
+  `Set-Content` writes the file `C:\Users\<you>\.wslconfig`; `` `n `` is a new line. `wsl --shutdown` stops the VM so the new limit applies at the next start (Docker Desktop stops too).
+- **Then:** start Docker Desktop from the Start menu and wait until it says "Engine running".
+- **Verify:** `docker info --format '{{.MemTotal}}'` prints about 10,000,000,000 (bytes).
+- **Common errors:** `docker: failed to connect to the docker API` means Docker Desktop is still starting; wait and retry.
+- **Undo:** `Remove-Item "$env:USERPROFILE\.wslconfig"; wsl --shutdown`, then restart Docker Desktop.
+
+### Step 2. Install Terraform and kind
+
+- **Purpose:** Terraform creates the local Kubernetes cluster and platform (ADR-019); kind runs Kubernetes inside Docker (ADR-021).
+- **Command:**
+  ```powershell
+  winget install --id Hashicorp.Terraform -e
+  winget install --id Kubernetes.kind -e
+  ```
+  `--id ... -e` installs that exact package. winget is Windows' built-in package manager. Accept the source agreement if asked.
+- **Then:** close PowerShell and open a new one, so the new PATH is loaded.
+- **Verify:** `terraform -version` (expect 1.17.x or newer) and `kind version` (expect 0.33.x or newer).
+- **Common errors:** `not recognized as the name of a cmdlet` means the window is still the old one: open a new PowerShell.
+- **Undo:** `winget uninstall --id Hashicorp.Terraform -e` and `winget uninstall --id Kubernetes.kind -e`.
+- **Licences:** kind is Apache-2.0. Terraform 1.6+ is Business Source License 1.1, free for running on your own infrastructure.
+
+### Step 3. Project Python with uv
+
+- **Purpose:** the project pins Python 3.13 (ADR-020) without touching your system Python 3.14.
+- **Command:**
+  ```powershell
+  uv --version
+  uv python install 3.13
+  ```
+  uv downloads its own Python into its own folder; nothing on PATH changes.
+- **Verify:** `uv python find 3.13` prints a path.
+- **Undo:** `uv python uninstall 3.13`.
+
+### Step 4. Clone the repository to D:
+
+- **Purpose:** working copy of the project (ADR-020).
+- **Command:**
+  ```powershell
+  New-Item -ItemType Directory -Force D:\projects | Out-Null
+  git config --global core.autocrlf input
+  git clone https://github.com/mohamed-mnasri/Supplement-Science.git D:\projects\supplement-science
+  cd D:\projects\supplement-science
+  ```
+  `core.autocrlf input` stops Git from converting files to Windows line endings, which would break scripts inside Linux containers. The first clone opens a browser to sign in to GitHub (Git Credential Manager).
+- **Verify:** `git log --oneline -3` shows the Phase 3 commit.
+- **Undo:** delete the folder; `git config --global --unset core.autocrlf`.
+
+### Step 5. Ollama settings and models
+
+- **Purpose:** one request at a time and at most two models in memory, to protect VRAM and temperature (ADR-022); download the main model and the embedding model.
+- **Command:** first quit Ollama from the system tray (right-click the llama icon, Quit). Then:
+  ```powershell
+  [Environment]::SetEnvironmentVariable('OLLAMA_NUM_PARALLEL', '1', 'User')
+  [Environment]::SetEnvironmentVariable('OLLAMA_MAX_LOADED_MODELS', '2', 'User')
+  ```
+  These set user environment variables, the same as editing them in Settings. Start Ollama again from the Start menu, open a **new** PowerShell, then:
+  ```powershell
+  ollama pull qwen3.5:4b
+  ollama pull bge-m3
+  ```
+  About 3.5-4 GB and 1.2 GB. `qwen3.5:4b` (Apache-2.0) is the first candidate; other candidates (for example `phi4-mini`, MIT) are pulled during the benchmark milestone.
+- **Verify:** `ollama list` shows both models.
+- **Common errors:** `pull model manifest: file does not exist` means the tag changed or Ollama is too old: update Ollama from its tray menu, or check the tag on ollama.com/library.
+- **Undo:** `ollama rm qwen3.5:4b`, `ollama rm bge-m3`; remove the two variables in Settings > System > About > Advanced system settings > Environment Variables.
+
+### Step 6. GPU temperature check during a short run
+
+- **Purpose:** baseline for the thermal policy.
+- **Command:** in one PowerShell window:
+  ```powershell
+  nvidia-smi --query-gpu=timestamp,temperature.gpu,utilization.gpu,memory.used --format=csv -l 5
+  ```
+  In a second window:
+  ```powershell
+  ollama run qwen3.5:4b "Summarise in three sentences what creatine monohydrate is used for in sport."
+  ollama ps
+  ```
+  `ollama ps` shows how the model is split between CPU and GPU (the Processor column). Stop the first window with Ctrl+C after the answer.
+- **Record:** the peak temperature and the `ollama ps` line.
+
+### Step 7. Run the verification script
+
+- **Command:**
+  ```powershell
+  cd D:\projects\supplement-science
+  powershell -ExecutionPolicy Bypass -File .\scripts\setup\verify-environment.ps1
+  ```
+  It checks versions, Docker memory, Ollama models and embedding size, pgvector in a temporary container (deleted afterwards), whether containers can reach Ollama, free ports and GPU state. It writes `supsci-verify.txt` to your Desktop.
+- **Then:** upload `supsci-verify.txt` and the Step 6 temperature notes. Those results become section 11 (Environment Validation Report).
+
+### Step 8. kind smoke test (optional, about 2 minutes)
+
+```powershell
+kind create cluster --name supsci-smoke
+kubectl get nodes
+kind delete cluster --name supsci-smoke
+```
+Expect one node with status `Ready`. The real cluster is created by Terraform during implementation.
