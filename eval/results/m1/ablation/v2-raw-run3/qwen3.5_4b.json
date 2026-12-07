@@ -1,0 +1,845 @@
+{
+  "summary": {
+    "model": "qwen3.5:4b",
+    "items": 30,
+    "valid_json": 30,
+    "field_precision": 0.829,
+    "field_recall": 0.76,
+    "field_f1": 0.793,
+    "per_field_f1": {
+      "form": 0.444,
+      "population": 0.727,
+      "comparator": 0.714,
+      "effect_size": 1.0,
+      "dose_unit": 0.833,
+      "study_cited": 1.0,
+      "dose_amount": 0.833,
+      "duration_weeks": 1.0,
+      "ingredients": 0.667,
+      "outcomes": 0.88,
+      "effect_directions": 0.74,
+      "measures": 0.526
+    },
+    "median_latency_s": 5.26,
+    "p95_latency_s": 6.22,
+    "median_tokens_per_s": 52.4,
+    "peak_gpu_c": 81,
+    "schema_version": "claim-v1",
+    "prompt_version": "extract-claim-v2",
+    "postprocess": false,
+    "dataset": "m1_claims.jsonl",
+    "num_gpu": null,
+    "dataset_review_status": {
+      "draft": 26,
+      "reviewed": 4
+    }
+  },
+  "answers": [
+    {
+      "id": "m1-01",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-02",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"recovery\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "recovery",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-03",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"recovery\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "recovery",
+            "measure": null,
+            "direction": "support"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-04",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": \"muscular force\",\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"performance\",\n      \"measure\": \"reps during lifting\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": "muscular force",
+            "direction": "increase"
+          },
+          {
+            "outcome": "performance",
+            "measure": "reps during lifting",
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-05",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"performance\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "performance",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-06",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\",\n    \"creatine monohydrate\"\n  ],\n  \"form\": null,\n  \"dose_amount\": 5,\n  \"dose_unit\": \"g\",\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"absorption\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": \"ordinary creatine monohydrate\",\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine",
+          "creatine monohydrate"
+        ],
+        "form": null,
+        "dose_amount": 5.0,
+        "dose_unit": "g",
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "absorption",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": "ordinary creatine monohydrate",
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-07",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": 5250,\n  \"dose_unit\": \"mg\",\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"recovery\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": 5250.0,
+        "dose_unit": "mg",
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "recovery",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-08",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine monohydrate\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine monohydrate"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-09",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine hcl\"\n  ],\n  \"form\": \"creatine hcl\",\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": \"healthy young adults\",\n  \"effects\": [\n    {\n      \"outcome\": \"absorption\",\n      \"measure\": \"muscle creatine uptake\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": \"ordinary creatine monohydrate powder\",\n  \"effect_size\": \"189%\",\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine hcl"
+        ],
+        "form": "creatine hcl",
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": "healthy young adults",
+        "effects": [
+          {
+            "outcome": "absorption",
+            "measure": "muscle creatine uptake",
+            "direction": "increase"
+          }
+        ],
+        "comparator": "ordinary creatine monohydrate powder",
+        "effect_size": "189%",
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-10",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"performance\",\n      \"measure\": \"bench press\",\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"performance\",\n      \"measure\": \"vertical jump\",\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"performance\",\n      \"measure\": \"100 yard dash\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "performance",
+            "measure": "bench press",
+            "direction": "increase"
+          },
+          {
+            "outcome": "performance",
+            "measure": "vertical jump",
+            "direction": "increase"
+          },
+          {
+            "outcome": "performance",
+            "measure": "100 yard dash",
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-11",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": \"placebo\",\n  \"effect_size\": \"30%\",\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": "placebo",
+        "effect_size": "30%",
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-12",
+      "raw": "{\n  \"ingredients\": [\n    \"whey protein\",\n    \"leucine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": 8,\n  \"population\": \"athletes\",\n  \"effects\": [\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": \"placebo\",\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "whey protein",
+          "leucine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": 8.0,
+        "population": "athletes",
+        "effects": [
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": "placebo",
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-13",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": 8,\n  \"population\": \"healthy male volunteers\",\n  \"effects\": [\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"no_difference\"\n    },\n    {\n      \"outcome\": \"strength\",\n      \"measure\": \"maximal muscle strength\",\n      \"direction\": \"no_difference\"\n    },\n    {\n      \"outcome\": \"endurance\",\n      \"measure\": \"muscle endurance\",\n      \"direction\": \"no_difference\"\n    }\n  ],\n  \"comparator\": \"placebo\",\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": 8.0,
+        "population": "healthy male volunteers",
+        "effects": [
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "no_difference"
+          },
+          {
+            "outcome": "strength",
+            "measure": "maximal muscle strength",
+            "direction": "no_difference"
+          },
+          {
+            "outcome": "endurance",
+            "measure": "muscle endurance",
+            "direction": "no_difference"
+          }
+        ],
+        "comparator": "placebo",
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-14",
+      "raw": "{\n  \"ingredients\": [\"digestive enzymes\"],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"absorption\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": \"12%\",\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "digestive enzymes"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "absorption",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": "12%",
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-15",
+      "raw": "{\n  \"ingredients\": [],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"endurance\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"recovery\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"side_effects\",\n      \"measure\": null,\n      \"direction\": \"no_difference\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "endurance",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "recovery",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "side_effects",
+            "measure": null,
+            "direction": "no_difference"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-16",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"energy\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "energy",
+            "measure": null,
+            "direction": "support"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-17",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\",\n    \"amino acids\"\n  ],\n  \"form\": null,\n  \"dose_amount\": 5250,\n  \"dose_unit\": \"mg\",\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine",
+          "amino acids"
+        ],
+        "form": null,
+        "dose_amount": 5250.0,
+        "dose_unit": "mg",
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-18",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"absorption\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "absorption",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-19",
+      "raw": "{\n  \"ingredients\": [],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    },\n    {\n      \"outcome\": \"endurance\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "support"
+          },
+          {
+            "outcome": "endurance",
+            "measure": null,
+            "direction": "support"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-20",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"endurance\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"performance\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "endurance",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "performance",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-21",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "muscle_mass",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-22",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    },\n    {\n      \"outcome\": \"power\",\n      \"measure\": null,\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": null,
+            "direction": "increase"
+          },
+          {
+            "outcome": "power",
+            "measure": null,
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-23",
+      "raw": "{\n  \"ingredients\": [\"creatine monohydrate\"],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine monohydrate"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-24",
+      "raw": "{\n  \"ingredients\": null,\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"performance\",\n      \"measure\": null,\n      \"direction\": \"support\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": null,
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "performance",
+            "measure": null,
+            "direction": "support"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-25",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": \"creatine monohydrate\",\n  \"dose_amount\": 5,\n  \"dose_unit\": \"g\",\n  \"duration_weeks\": 8,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"strength\",\n      \"measure\": \"bench press\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": "creatine monohydrate",
+        "dose_amount": 5.0,
+        "dose_unit": "g",
+        "duration_weeks": 8.0,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "strength",
+            "measure": "bench press",
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-26",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine hcl\"\n  ],\n  \"form\": null,\n  \"dose_amount\": 3,\n  \"dose_unit\": \"g\",\n  \"duration_weeks\": 4,\n  \"population\": \"female soccer players\",\n  \"effects\": [\n    {\n      \"outcome\": \"speed\",\n      \"measure\": \"sprint performance\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine hcl"
+        ],
+        "form": null,
+        "dose_amount": 3.0,
+        "dose_unit": "g",
+        "duration_weeks": 4.0,
+        "population": "female soccer players",
+        "effects": [
+          {
+            "outcome": "speed",
+            "measure": "sprint performance",
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-27",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"side_effects\",\n      \"measure\": \"bloating\",\n      \"direction\": \"no_difference\"\n    }\n  ],\n  \"comparator\": \"regular creatine\",\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "side_effects",
+            "measure": "bloating",
+            "direction": "no_difference"
+          }
+        ],
+        "comparator": "regular creatine",
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-28",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine\"\n  ],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": 12,\n  \"population\": \"older adults\",\n  \"effects\": [\n    {\n      \"outcome\": \"muscle_mass\",\n      \"measure\": \"lean muscle mass\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": \"placebo\",\n  \"effect_size\": \"2.3 kg\",\n  \"study_cited\": true\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": 12.0,
+        "population": "older adults",
+        "effects": [
+          {
+            "outcome": "muscle_mass",
+            "measure": "lean muscle mass",
+            "direction": "increase"
+          }
+        ],
+        "comparator": "placebo",
+        "effect_size": "2.3 kg",
+        "study_cited": true
+      }
+    },
+    {
+      "id": "m1-29",
+      "raw": "{\n  \"ingredients\": [\"creatine\"],\n  \"form\": null,\n  \"dose_amount\": null,\n  \"dose_unit\": null,\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"side_effects\",\n      \"measure\": \"hair loss\",\n      \"direction\": \"no_difference\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine"
+        ],
+        "form": null,
+        "dose_amount": null,
+        "dose_unit": null,
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "side_effects",
+            "measure": "hair loss",
+            "direction": "no_difference"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    },
+    {
+      "id": "m1-30",
+      "raw": "{\n  \"ingredients\": [\n    \"creatine nitrate\"\n  ],\n  \"form\": null,\n  \"dose_amount\": 750,\n  \"dose_unit\": \"mg\",\n  \"duration_weeks\": null,\n  \"population\": null,\n  \"effects\": [\n    {\n      \"outcome\": \"recovery\",\n      \"measure\": \"between sets\",\n      \"direction\": \"increase\"\n    }\n  ],\n  \"comparator\": null,\n  \"effect_size\": null,\n  \"study_cited\": false\n}",
+      "parsed": {
+        "ingredients": [
+          "creatine nitrate"
+        ],
+        "form": null,
+        "dose_amount": 750.0,
+        "dose_unit": "mg",
+        "duration_weeks": null,
+        "population": null,
+        "effects": [
+          {
+            "outcome": "recovery",
+            "measure": "between sets",
+            "direction": "increase"
+          }
+        ],
+        "comparator": null,
+        "effect_size": null,
+        "study_cited": false
+      }
+    }
+  ],
+  "explanations": []
+}

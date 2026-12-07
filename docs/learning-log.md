@@ -13,6 +13,8 @@ One line per thing Mohamed writes or explains, and per quiz gap found. Queued it
 | M1 | Explain `score_fields` in `src/supsci/llm/bench.py`; decide: should "5 g" and "5000 mg" count as the same dose? | Explain + decide | same |
 | M1 | Read the Arabic and English explanations each model wrote and say which reads best | Review | `eval/results/m1/*.json` |
 | M1 | Answer the 4 warm-up questions in the M1 lesson | Quiz | same |
+| M1 | Decide a rule for "measure" (null when it restates the category? shortest or full phrase?) using items 4, 5, 20, 24, 30 | Decide | [lesson](learning/02-m1-models.md#your-part-in-m1-queued) |
+| M1 | Explain what `src/supsci/llm/postprocess.py` does and why it is code, not prompt | Explain | same |
 
 ## Done
 

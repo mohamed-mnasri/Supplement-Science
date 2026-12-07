@@ -27,6 +27,11 @@ dbt = [
     "dbt-core>=1.10",
     "dbt-postgres>=1.9",
 ]
+# Reference BGE-M3 for the embedding check only (pulls PyTorch, CPU).
+embedcheck = [
+    "numpy>=2.1",
+    "sentence-transformers>=3.3",
+]
 
 [build-system]
 requires = ["hatchling"]

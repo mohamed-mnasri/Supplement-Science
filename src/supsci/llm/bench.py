@@ -16,9 +16,10 @@ from typing import Any
 from pydantic import ValidationError
 
 from supsci.llm.ollama import chat
+from supsci.llm.postprocess import clean_claim
 from supsci.llm.schema import SCHEMA_VERSION, StructuredClaim
 
-PROMPT_VERSION = "extract-claim-v2"
+DEFAULT_PROMPT = "extract-claim-v3"
 
 # v0 did not list the allowed outcome values in the prompt, only in the JSON schema, and the
 # models mapped "strength" to "other" or "absorption" (results in eval/results/m1/prompt-v0).
@@ -61,6 +62,62 @@ Fields:
 
 Rules: use only what the claim text itself says. Never add facts, typical doses or likely
 populations. When unsure, use null. Answer with JSON only."""
+
+# v3: v2 plus clarified rules and worked examples, written after error analysis of the v2 run.
+# The examples are new texts, never items from the benchmark set (that would leak the answers).
+EXAMPLES_V3 = """
+Clarifications:
+- Keep numbers and units exactly as written: "5,250mg" -> 5250, "mg" (do not convert to g).
+- A dose that belongs to a comparison is not this product's dose ("the power of 5 g of X in
+  2 tablets" -> dose 2 tablet, comparator "5 g of X").
+- Put the base substance in ingredients and the specific form in form: "creatine HCl" ->
+  ingredients ["creatine"], form "creatine HCl".
+- Copy the population and comparator in full, e.g. "athletes doing intense resistance
+  training", not just "athletes".
+- direction: "increase" for verbs of change such as increase, boost, enhance, improve,
+  accelerate, "helps improve"; "support" only for supports, maintains, fuels, "helps fuel";
+  null when the text only lists outcomes with no verb.
+- Give a measure only when it is more specific than the outcome name ("leg press" for strength:
+  yes; "athletic performance" for performance: no, use null).
+
+Example 1
+Claim: Two scoops of our Kre-Alkalyn creatine boost leg press strength and cause no stomach
+cramps.
+Answer: {"ingredients": ["creatine"], "form": "Kre-Alkalyn creatine", "dose_amount": 2,
+"dose_unit": "scoop", "duration_weeks": null, "population": null, "effects": [{"outcome":
+"strength", "measure": "leg press", "direction": "increase"}, {"outcome": "side_effects",
+"measure": "stomach cramps", "direction": "no_difference"}], "comparator": null,
+"effect_size": null, "study_cited": false}
+
+Example 2
+Claim: Provides 2,500mg of L-citrulline per serving, the same as 4 servings of watermelon juice,
+to help improve blood flow.
+Answer: {"ingredients": ["citrulline"], "form": "L-citrulline", "dose_amount": 2500,
+"dose_unit": "mg", "duration_weeks": null, "population": null, "effects": [{"outcome": "other",
+"measure": "blood flow", "direction": "increase"}], "comparator": "4 servings of watermelon
+juice", "effect_size": null, "study_cited": false}
+
+Example 3
+Claim: Clinically shown to support endurance in recreational cyclists over 6 weeks versus a
+carbohydrate drink.
+Answer: {"ingredients": null, "form": null, "dose_amount": null, "dose_unit": null,
+"duration_weeks": 6, "population": "recreational cyclists", "effects": [{"outcome":
+"endurance", "measure": null, "direction": "support"}], "comparator": "carbohydrate drink",
+"effect_size": null, "study_cited": true}
+
+Example 4
+Claim: POWER. FOCUS. RECOVERY.
+Answer: {"ingredients": null, "form": null, "dose_amount": null, "dose_unit": null,
+"duration_weeks": null, "population": null, "effects": [{"outcome": "power", "measure": null,
+"direction": null}, {"outcome": "other", "measure": "focus", "direction": null},
+{"outcome": "recovery", "measure": null, "direction": null}], "comparator": null,
+"effect_size": null, "study_cited": false}"""
+
+PROMPTS = {
+    "extract-claim-v2": SYSTEM_PROMPT,
+    "extract-claim-v3": SYSTEM_PROMPT.replace("Answer with JSON only.", "Answer with JSON only.\n")
+    + EXAMPLES_V3,
+}
 
 TEXT_FIELDS = ("form", "population", "comparator", "effect_size")
 EXACT_FIELDS = ("dose_unit", "study_cited")
@@ -233,7 +290,11 @@ class ModelReport:
 
 
 def run_extraction(
-    model: str, items: list[dict[str, Any]], num_gpu: int | None = None
+    model: str,
+    items: list[dict[str, Any]],
+    num_gpu: int | None = None,
+    prompt: str = DEFAULT_PROMPT,
+    postprocess: bool = True,
 ) -> ModelReport:
     schema = StructuredClaim.model_json_schema()
     report = ModelReport(model=model, per_field={})
@@ -244,13 +305,15 @@ def run_extraction(
         for item in items:
             start = time.perf_counter()
             res = chat(
-                model, SYSTEM_PROMPT, f"Claim: {item['text']}", schema=schema, num_gpu=num_gpu
+                model, PROMPTS[prompt], f"Claim: {item['text']}", schema=schema, num_gpu=num_gpu
             )
             report.latencies.append(time.perf_counter() - start)
             report.tokens_per_second.append(res.tokens_per_second)
             report.items += 1
             try:
                 pred = StructuredClaim.model_validate_json(res.content).model_dump()
+                if postprocess:
+                    pred = clean_claim(pred)
                 report.valid_json += 1
             except ValidationError:
                 pred = {}
@@ -284,17 +347,20 @@ def run_benchmark(
     out_dir: Path,
     num_gpu: int | None = None,
     explain: bool = True,
+    prompt: str = DEFAULT_PROMPT,
+    postprocess: bool = True,
 ) -> list[dict[str, Any]]:
     items = [json.loads(line) for line in claims_path.read_text(encoding="utf-8").splitlines()]
     explain_items = [i for i in items if i["id"] in ("m1-08", "m1-09", "m1-28")]
     out_dir.mkdir(parents=True, exist_ok=True)
     summaries = []
     for model in models:
-        report = run_extraction(model, items, num_gpu)
+        report = run_extraction(model, items, num_gpu, prompt, postprocess)
         explanations = run_explanations(model, explain_items) if explain else []
         summary = report.summary() | {
             "schema_version": SCHEMA_VERSION,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": prompt,
+            "postprocess": postprocess,
             "dataset": claims_path.name,
             "num_gpu": num_gpu,
             "dataset_review_status": dict(Counter(i["review_status"] for i in items)),
