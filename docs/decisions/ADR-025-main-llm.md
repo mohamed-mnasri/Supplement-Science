@@ -1,6 +1,6 @@
 # ADR-025: Main LLM and thermal profile
 
-- **Status:** Proposed 2026-12-07 (milestone M1); updated the same day after Mohamed's answer-key review (schema claim-v1)
+- **Status:** Approved 2026-12-07 by Mohamed ("yes 4B"), after the answer-key review (schema claim-v1)
 - **Depends on:** ADR-022; M1 benchmark in `docs/evaluation.md` section 7
 
 ## Problem
@@ -15,7 +15,7 @@ ADR-022 left the exact 3-4B model to a benchmark. The model extracts structured 
 
 ## Decision
 
-**A, `qwen3.5:4b`**, if approved, with two run profiles:
+**A, `qwen3.5:4b`**, with two run profiles:
 
 - **Interactive** (one request from the UI): full GPU.
 - **Batch jobs** (extraction or labelling over many items): `num_gpu` limited to about half the layers (18 in M1), which kept the GPU at 69 °C instead of 81 °C, at about 3 times the latency.

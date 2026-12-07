@@ -6,7 +6,7 @@ Last updated: 2026-12-07
 | --- | --- |
 | Current phase | Phase 6: implementation, milestone M1 model benchmark (run 2026-12-07, PR open) |
 | Last gate passed | M0 skeleton merged 2026-12-07 (PR #6) |
-| Next step | Mohamed: approve ADR-025 (model), decide the BGE-M3 reference download; then M2 creatine data |
+| Next step | BGE-M3 reference check; improve claim extraction scores; then M2 creatine data |
 | Next gate | M1 PR merged |
 | Schedule | None; work proceeds at Mohamed's pace |
 | Mohamed's queued parts | See `docs/learning-log.md` |
