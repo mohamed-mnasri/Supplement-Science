@@ -1,7 +1,7 @@
 # ADR-010: Keep historical formulation tracking in the core scope
 
-- **Status:** Proposed 2026-12-07 (awaiting Mohamed's approval)
-- **Supersedes, if approved:** ADR-002 (its fallback condition was not met)
+- **Status:** Approved 2026-12-07 by Mohamed
+- **Supersedes:** ADR-002 (its fallback condition was not met)
 - **Depends on:** Data Readiness Report
 
 ## Context
@@ -15,7 +15,7 @@ ADR-002 made Feature 9 a stretch goal *if* DSLD had no version lineage. Phase 1 
 
 ## Decision
 
-Recommended: **B**.
+**B.**
 
 ## Consequences
 

@@ -110,4 +110,4 @@ Counts per ingredient, 2026-12-07. Context filter: exercise, athletes, resistanc
 3. Retraction Watch dataset licence through Crossref: confirm.
 4. Funding and conflict-of-interest fields in PMC XML: profile 20 articles (Feature 6).
 5. Claim heuristic precision: measure when the evaluation set is labelled.
-6. Feature 9 scope: ADR-002's fallback assumed no lineage; see proposed ADR-010.
+6. Feature 9 scope: settled by ADR-010 (approved 2026-12-07), back in core scope.

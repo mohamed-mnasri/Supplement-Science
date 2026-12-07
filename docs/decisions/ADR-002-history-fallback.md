@@ -1,6 +1,6 @@
 # ADR-002: Historical formulation tracking if DSLD lacks version lineage
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-02)
+- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-02). Superseded by ADR-010 on 2026-12-07.
 - **Depends on:** Phase 1 lineage check
 
 ## Context
