@@ -1,6 +1,6 @@
 # Milestone plan
 
-Phase 5 proposal, 2026-12-07. Status: **proposed, waiting for Mohamed's approval.** Nothing in Phase 6 starts until this plan is approved, and each milestone below then needs its own go-ahead.
+Phase 5 proposal, 2026-12-07. Status: **approved by Mohamed 2026-12-07** ("proceed with next step ... step by step"). Milestones run one after another; work stops for Mohamed only where something needs his acceptance (a design decision, a label set, a merge he wants to review). His hands-on parts queue up when he is away.
 
 **In one paragraph.** Phase 6 is split into twelve milestones (M0 to M11) that follow ADR-004: a skeleton first, then the creatine slice end to end, then the evaluation harness that every later change is measured against, then widening, advanced retrieval, languages, history, Kubernetes, access control and the final write-up. Each milestone ends with a demo, a short quiz for Mohamed, updated docs and a gate. Targets are only set after baselines exist (section 4); until then acceptance criteria are about things working and being measured, not about hitting numbers.
 
@@ -175,8 +175,8 @@ Scope gives provisional targets (85% Recall@10, 85% extraction F1, 95% citation 
 
 | Decision | Proposed | Where |
 | --- | --- | --- |
-| Python toolchain | uv, Ruff, Pyright, pytest | [ADR-024](decisions/ADR-024-python-toolchain.md) (proposed) |
-| Repository location | `C:\Users\Mohamed\Desktop\PROJECTS\portfolio\Supplement_Science` | [ADR-023](decisions/ADR-023-repo-location.md) (proposed) |
+| Python toolchain | uv, Ruff, Pyright, pytest | [ADR-024](decisions/ADR-024-python-toolchain.md) (approved) |
+| Where the code lives | GitHub master, PC folder runs it, shared folder copy | [ADR-023](decisions/ADR-023-repo-location.md) (approved) |
 | Main LLM and embedding serving path | After M1 | New ADR in M1 |
 | Verdict decision table v1 | Agreed with Mohamed at M3 kick-off | `docs/evaluation.md` and code |
 | Evaluation targets | After M4 baselines | `docs/evaluation.md` |

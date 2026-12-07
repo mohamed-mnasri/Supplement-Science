@@ -1,6 +1,6 @@
 # ADR-024: Python toolchain
 
-- **Status:** Proposed 2026-12-07 (Phase 5)
+- **Status:** Approved 2026-12-07 by Mohamed (project chat: "proceed with next step")
 - **Depends on:** ADR-020 (Python 3.13 via uv); closes the deferred "type checker, dependency manager" decision
 
 ## Problem

@@ -1,6 +1,6 @@
 # Evaluation
 
-Phase 5 proposal, 2026-12-07. Status: **proposed, waiting for Mohamed's approval.** The areas, baselines and metrics per area are in [architecture.md](architecture.md) section 8; this document says how the datasets are built, how each metric is computed and how results are reported. The harness itself is built in milestone M4 ([plan.md](plan.md)).
+Phase 5 proposal, 2026-12-07. Status: **approved with the plan 2026-12-07.** The areas, baselines and metrics per area are in [architecture.md](architecture.md) section 8; this document says how the datasets are built, how each metric is computed and how results are reported. The harness itself is built in milestone M4 ([plan.md](plan.md)).
 
 ## 1. Principles
 

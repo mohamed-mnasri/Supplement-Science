@@ -26,8 +26,8 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-020](ADR-020-windows-native-dev.md) | Development environment | Windows + Docker Desktop, no Linux distro; repo on D: | Approved 2026-12-07 | Environment Readiness Report |
 | [ADR-021](ADR-021-kind-cluster.md) | Local Kubernetes | kind on Docker Desktop, created by Terraform | Approved 2026-12-07 | Environment Readiness Report |
 | [ADR-022](ADR-022-ollama-on-host.md) | Model serving | Ollama on Windows host; 3-4B model; thermal limits | Approved 2026-12-07 | Environment Readiness Report |
-| [ADR-023](ADR-023-repo-location.md) | Repository location | Portfolio folder on C:; supersedes ADR-020's clone location | Proposed 2026-12-07 | Phase 4 change |
-| [ADR-024](ADR-024-python-toolchain.md) | Python toolchain | uv, Ruff, Pyright, pytest | Proposed 2026-12-07 | ADR-020 |
+| [ADR-023](ADR-023-repo-location.md) | Repository location | GitHub master, PC folder runs the code, shared folder holds a refreshed copy | Approved 2026-12-07 | Phase 4 change |
+| [ADR-024](ADR-024-python-toolchain.md) | Python toolchain | uv, Ruff, Pyright, pytest | Approved 2026-12-07 | ADR-020 |
 
 ## Deferred decisions
 
