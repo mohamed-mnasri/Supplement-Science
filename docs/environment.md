@@ -230,9 +230,10 @@ Approved by Mohamed 2026-12-07. Run every command in **Windows PowerShell** (nor
 - **Command:**
   ```powershell
   cd D:\projects\supplement-science
+  git switch phase4-setup
   powershell -ExecutionPolicy Bypass -File .\scripts\setup\verify-environment.ps1
   ```
-  It checks versions, Docker memory, Ollama models and embedding size, pgvector in a temporary container (deleted afterwards), whether containers can reach Ollama, free ports and GPU state. It writes `supsci-verify.txt` to your Desktop.
+  `git switch phase4-setup` moves to the branch that holds this script until it is merged. It checks versions, Docker memory, Ollama models and embedding size, pgvector in a temporary container (deleted afterwards), whether containers can reach Ollama, free ports and GPU state. It writes `supsci-verify.txt` to your Desktop.
 - **Then:** upload `supsci-verify.txt` and the Step 6 temperature notes. Those results become section 11 (Environment Validation Report).
 
 ### Step 8. kind smoke test (optional, about 2 minutes)
