@@ -28,11 +28,12 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-022](ADR-022-ollama-on-host.md) | Model serving | Ollama on Windows host; 3-4B model; thermal limits | Approved 2026-12-07 | Environment Readiness Report |
 | [ADR-023](ADR-023-repo-location.md) | Repository location | GitHub master, PC folder runs the code, shared folder holds a refreshed copy | Approved 2026-12-07 | Phase 4 change |
 | [ADR-024](ADR-024-python-toolchain.md) | Python toolchain | uv, Ruff, Pyright, pytest | Approved 2026-12-07 | ADR-020 |
+| [ADR-025](ADR-025-main-llm.md) | Main LLM | qwen3.5:4b; full GPU interactive, half GPU for batch jobs | Approved 2026-12-07 | M1 benchmark |
 
 ## Deferred decisions
 
 | Decision | Waits for |
 | --- | --- |
 | Evaluation targets | Baselines in implementation |
-| Exact LLM model (2-3 candidates compared), embedding serving path | Milestone M1 benchmark |
+| Embedding serving path (Ollama BGE-M3 vs reference) | M1 check, waiting for download approval |
 | Reranker, HNSW | Milestone M6 experiments |

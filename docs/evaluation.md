@@ -97,4 +97,36 @@ Not set. Provisional numbers from scope (85% Recall@10, 85% extraction F1, 95% c
 
 ## 7. Results
 
-None yet. The M1 benchmark is the first entry.
+### M1 model benchmark, 2026-12-07
+
+Development benchmark, not the frozen set. Dataset `eval/bench/m1_claims.jsonl`: 30 creatine claims (24 real DSLD label statements, 6 written), gold answers drafted by Claude and **not yet reviewed by Mohamed** (`review_status: draft`), so every number below is provisional. Raw outputs in `eval/results/m1/`. Laptop: RTX 2060 6 GB, Ollama 0.40.17, temperature 0, schema `claim-v0`.
+
+**Prompt v0 → v1.** The first run (`prompt-v0/`) gave field F1 0.63-0.67 because the prompt did not list the allowed outcome values (they were only in the JSON schema), so models mapped "strength" to "other". Prompt v1 lists every field and value. Kept as a lesson: the model only knows what the prompt tells it.
+
+**Prompt v1, full GPU:**
+
+| Model | Valid JSON | Field precision | Field recall | Field F1 | Median latency | P95 latency | Tokens/s | Peak GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen3.5:4b | 30/30 | 0.896 | 0.880 | 0.888 | 4.74 s | 5.02 s | 52.5 | 81 °C |
+| phi4-mini | 30/30 | 0.788 | 0.916 | 0.847 | 3.75 s | 4.08 s | 56.5 | 79 °C |
+| qwen3.5:2b | 30/30 | 0.820 | 0.880 | 0.849 | 3.88 s | 4.15 s | 70.9 | 81 °C |
+
+Precision is computed over field values (230-260 per model), so it is less noisy than per-claim scores, but with 30 draft items the F1 gap between models (about 0.04) is within noise. The clearer difference is **precision**: phi4-mini fills in more values that the claim does not state, which is the error this project cares most about.
+
+**CPU/GPU split (qwen3.5:4b, `num_gpu` 18, about half the layers on the GPU):** field F1 0.897 (same quality), median latency 14.1 s, P95 16.4 s, 10.0 tokens/s, peak GPU **69 °C** (started at 61 °C). `ollama ps`: 3.7 GB, 50%/50% CPU/GPU.
+
+**Thermals.** All three models reached 79-81 °C within the 3-4 minute full-GPU runs, i.e. the 80 °C pause threshold. Sustained batch jobs therefore need the GPU-layer limit; interactive single requests can use the full GPU.
+
+**Explanations.** Each model wrote two-sentence explanations of three claims in English, Arabic, French and Japanese (`explanations` in each result file), waiting for Mohamed's review of English and Arabic (ADR-009). French and Japanese checks come in M7.
+
+**Answer-key review → schema claim-v1, prompt v2 (current).** Mohamed reviewed four items and found real gaps: item 6 states its dose as "2 tablets"; item 10 needs the specific measures (bench press, vertical jump, 100 yard dash); items 15 and 27 claim "no side effects" / "no bloating", which one direction per claim could not express. Schema `claim-v1` therefore has a list of effects, each with its own outcome, specific measure and direction, plus serving units (tablet, capsule, scoop, serving). Items 6, 10, 15 and 27 are `reviewed`; 26 are still `draft`. Effects are scored three ways: outcome categories, outcome + direction, and measures. The task is harder, so scores are lower than v1 and not comparable with it. Earlier runs are kept in `prompt-v0/` and `prompt-v1/`.
+
+| Model | Valid JSON | Field precision | Field recall | Field F1 | Outcomes F1 | Directions F1 | Measures F1 | Median latency | Peak GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| qwen3.5:4b | 30/30 | 0.843 | 0.793 | 0.817 | 0.922 | 0.784 | 0.684 | 5.27 s | 77 °C |
+| phi4-mini | 30/30 | 0.812 | 0.839 | 0.825 | 0.876 | 0.781 | 0.550 | 4.34 s | 79 °C |
+| qwen3.5:2b | 30/30 | 0.726 | 0.733 | 0.729 | 0.828 | 0.727 | 0.304 | 4.28 s | 81 °C |
+
+On the four reviewed items: both qwen3.5:4b and phi4-mini got items 10, 15 and 27 mostly right; on item 6 qwen3.5:4b took the comparison's "5 g" as the dose, while phi4-mini found "2 tablets" but invented a strength effect and, on item 27, a "creatine HCl" form and a 0.25 g dose. qwen3.5:4b and phi4-mini are now close (F1 within 0.01); qwen3.5:4b keeps slightly higher precision and is clearly better at specific measures; qwen3.5:2b falls behind on the harder schema.
+
+**Not yet done:** BGE-M3 via Ollama vs the reference implementation (needs a download, waiting for approval).

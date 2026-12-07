@@ -221,6 +221,7 @@ Updated at the end of every milestone. Each milestone has its own lesson in this
 | --- | --- | --- |
 | Phases 0-5 | Goals, real-data check, design, laptop setup, the build plan | This guide |
 | M0 Skeleton | An empty but working project: Python package with a `supsci` command, a database container on port 55432 with pgvector switched on, the first migration, a dbt connection, tests, and automatic checks on GitHub | [01-m0-skeleton.md](01-m0-skeleton.md) |
+| M1 Model benchmark | Three local AI models tested on 30 real creatine claims. qwen3.5:4b invents the fewest facts; the laptop GPU hits 80 °C in minutes at full speed, so long jobs run half on the CPU | [02-m1-models.md](02-m1-models.md) |
 
 ### How to see M0 working on your laptop
 
@@ -257,6 +258,16 @@ Every new term from every milestone lands here, in plain words. Grouped by topic
 | Hybrid search | Keyword + vector search, results merged |
 | Prompt | The instructions and text sent to the LLM |
 | Grounded | Every statement in an answer comes from the retrieved sources |
+| Token | A piece of a word; models read and write text as tokens |
+| JSON / JSON schema | A simple text format for structured data / a rulebook saying which fields exist and their types |
+| Constrained decoding | Forcing the model to only produce output that fits the schema |
+| Structured claim | A claim turned into fields: ingredient, form, dose, duration, population, comparator, and a list of effects (outcome, specific measure, direction) |
+| Gold answer | The correct answer written by a person, used to score the model |
+| True / false positive, false negative | Right value found / value invented / value missed |
+| Precision, recall, F1 | Of what it filled in, how much was right / of what it should find, how much it found / one number balancing both |
+| Latency, P95 | Time per request / the time 95% of requests stay under |
+| Tokens per second | How fast a model writes |
+| Benchmark | A fixed test run on several options to compare them |
 
 ### Data and databases
 
