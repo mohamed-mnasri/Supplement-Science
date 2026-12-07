@@ -13,13 +13,13 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-007](ADR-007-documentation-structure.md) | Documentation structure | CLAUDE.md + docs/ folder | Approved 2026-12-07 | ADR-006 |
 | [ADR-008](ADR-008-phase1-sampling.md) | Phase 1 sampling location | Claude's cloud workspace | Approved 2026-12-07 | None |
 | [ADR-009](ADR-009-language-validation.md) | French and Japanese validation | Machine-checked, labelled unvalidated, cut if weak | Approved 2026-12-07 | Evaluation framework |
+| [ADR-010](ADR-010-history-in-scope.md) | Feature 9 scope after Phase 1 | Proposed: back in core scope, inferred order labelled | Proposed 2026-12-07 | Data Readiness Report |
 
 ## Deferred decisions
 
 | Decision | Waits for |
 | --- | --- |
-| Dataset sizes and final categories | Phase 1 |
-| History design (if Feature 9 stays) | Phase 1 |
+| History design (if ADR-010 approved) | Phase 2 |
 | Evaluation targets | Phase 1 baselines |
 | Local LLM, embedding model, reranker | Phase 3 hardware check |
 | Kubernetes distribution; where Ollama runs | Phase 3 |

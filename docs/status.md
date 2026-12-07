@@ -6,7 +6,7 @@ Last updated: 2026-12-07
 | --- | --- |
 | Current phase | Phase 1: data feasibility (started 2026-12-07) |
 | Last gate passed | Phase 0 requirements review: decisions D-01 to D-09 approved 2026-12-07 |
-| Next step | Sample DSLD labels and PMC open-access articles in a throwaway workspace (ADR-008); write `docs/data/readiness.md` |
+| Next step | Mohamed reviews `docs/data/readiness.md` and ADR-010 |
 | Next gate | Mohamed approves the Data Readiness Report before Phase 2 |
 | Schedule | None; work proceeds at Mohamed's pace |
 
@@ -16,5 +16,5 @@ None.
 
 ## Open questions
 
-- Does DSLD link successive label versions of one product? (decides Feature 9, ADR-002)
-- What share of DSLD label statements is specific enough to assess? (sizes Feature 1, ADR-001)
+- Feature 9 scope: ADR-010 proposed (DSLD does link same-product labels).
+- Phase 1 remaining items: DSLD rate limits and bulk download, ODS and Retraction Watch terms, funding/COI fields in PMC XML.
