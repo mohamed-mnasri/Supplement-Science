@@ -1,6 +1,6 @@
 # ADR-018: Prometheus and Grafana metrics, structured logs; tracing deferred
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-011
 
 ## Problem
@@ -12,7 +12,7 @@ The brief requires performance, token, resource and error monitoring on one mach
 - A: Full stack: Prometheus, Grafana, Loki, OpenTelemetry tracing.
 - B: Prometheus and Grafana, structured JSON logs to stdout, compute accounting (tokens, inference seconds); Loki and tracing deferred.
 
-## Decision (recommended)
+## Decision
 
 **B.**
 

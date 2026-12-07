@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 2 proposal, 2026-12-07. Status: **awaiting Mohamed's approval** (gate to Phase 3). Decisions are recorded as ADR-011 to ADR-019 (Proposed). Choices that depend on hardware (model sizes, Kubernetes distribution, where Ollama runs) are left open for Phase 3 and marked as such.
+Phase 2 proposal, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #2). Decisions are recorded as ADR-011 to ADR-019 (approved). Choices that depend on hardware (model sizes, Kubernetes distribution, where Ollama runs) are left open for Phase 3 and marked as such.
 
 **In one paragraph.** Supplement Science is a modular monolith: one Python codebase, built into one container image, run as an API service and a set of batch jobs. PostgreSQL with pgvector is the only datastore: raw source snapshots, dbt-modelled label and formulation tables, the evidence index (full-text and vector), claims, verdicts and evaluation results all live there. A local LLM (served by Ollama) does three narrow jobs: extract structured claims, extract study characteristics, and classify passage stance; it also writes explanations. It never computes numbers and never chooses a verdict: deterministic Python and SQL do both. Everything runs on a local Kubernetes cluster that Terraform provisions; Docker Compose is kept for the fast inner development loop.
 

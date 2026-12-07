@@ -4,10 +4,10 @@ Last updated: 2026-12-07
 
 | Item | State |
 | --- | --- |
-| Current phase | Phase 2: architecture (started 2026-12-07) |
-| Last gate passed | Phase 1 data feasibility: Data Readiness Report approved 2026-12-07 (PR #1) |
-| Next step | Mohamed reviews `docs/architecture.md` and ADR-011 to ADR-019 |
-| Next gate | Mohamed approves the architecture before Phase 3 (read-only environment inspection) |
+| Current phase | Phase 3: environment inspection (started 2026-12-07) |
+| Last gate passed | Phase 2 architecture approved 2026-12-07 (PR #2) |
+| Next step | Run the read-only inspection scripts in `scripts/inspect/`; write the Environment Readiness Report |
+| Next gate | Mohamed approves the environment setup plan before Phase 4 (installation) |
 | Schedule | None; work proceeds at Mohamed's pace |
 
 ## Blockers

@@ -1,6 +1,6 @@
 # ADR-019: Terraform for cluster and platform; Kustomize for the application
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-013, Phase 3 distribution
 
 ## Problem
@@ -13,7 +13,7 @@ Terraform and Kubernetes manifests can both create cluster objects; overlapping 
 - B: Manifests only, cluster created by hand.
 - C: Terraform owns the cluster and platform layer (namespaces, quotas, limit ranges, network policies, priority classes, secrets bootstrap, monitoring Helm release); Kustomize owns application workloads.
 
-## Decision (recommended)
+## Decision
 
 **C.** Local state, separate dev and demo workspaces; drift checked with terraform plan -detailed-exitcode.
 

@@ -1,6 +1,6 @@
 # ADR-012: Raw snapshots, dbt-modelled core, Alembic-managed app schema
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-008, Data Readiness Report
 
 ## Problem
@@ -13,7 +13,7 @@ Source data is messy (units, servings, names) and changes over time; the app als
 - B: dbt for everything including app tables.
 - C: Immutable JSONB raw layer; dbt (dbt-postgres) for staging, intermediate and core models plus data tests; Alembic for app and eval schemas.
 
-## Decision (recommended)
+## Decision
 
 **C.** dbt never writes app tables; the app never writes core tables.
 

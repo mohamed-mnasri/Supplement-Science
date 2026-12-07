@@ -1,6 +1,6 @@
 # ADR-015: Workspace isolation with PostgreSQL row-level security
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** None
 
 ## Problem
@@ -13,7 +13,7 @@ The brief requires meaningful access control and leakage prevention without an e
 - B: Separate databases per workspace.
 - C: Row-level security on chunks, documents and derived rows; API keys mapped to one workspace; public corpus has workspace_id NULL.
 
-## Decision (recommended)
+## Decision
 
 **C.**
 

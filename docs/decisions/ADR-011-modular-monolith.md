@@ -1,6 +1,6 @@
 # ADR-011: Modular monolith: one codebase, one image, several deployables
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-004
 
 ## Problem
@@ -13,7 +13,7 @@ The system has an API and several batch workloads (ingestion, transformation, en
 - B: Single process doing everything.
 - C: One Python package and image, run as separate Kubernetes workloads (API Deployment, CronJobs, Jobs).
 
-## Decision (recommended)
+## Decision
 
 **C.**
 

@@ -1,6 +1,6 @@
 # ADR-017: Hybrid retrieval in PostgreSQL with a multilingual embedding model
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-003, ADR-009, Phase 3 hardware
 
 ## Problem
@@ -13,7 +13,7 @@ Queries arrive in four languages over a mostly English corpus; contradicting evi
 - B: pgvector dense only.
 - C: PostgreSQL full-text plus pgvector dense, fused with reciprocal rank fusion, metadata filters, support and counter queries per claim; candidate embedding model BGE-M3 (MIT); exact search first, HNSW only if latency requires it.
 
-## Decision (recommended)
+## Decision
 
 **C.** Embedding model and serving path confirmed in Phase 3.
 
