@@ -18,7 +18,7 @@ It is an evidence intelligence platform, not a recommendation engine. No diagnos
 | 6 | Research Quality Assessment | Observable study characteristics (design, size, population, comparator, duration, outcomes, limitations, funding, conflicts, date, retraction). No automated GRADE/Cochrane, no credibility percentages. |
 | 7 | Evidence-Level Distinction | Ingredient, formulation, exact-product, indirect, insufficient. The level shapes the verdict. |
 | 8 | Explainable Verdicts | Supported, conditional, mixed, contradicted, insufficient, unable to assess. Fully traceable. "Not retrieved" is distinct from "refuted". Abstains when unsure. |
-| 9 | Historical Formulation Tracking | Stretch goal if DSLD has no version lineage (ADR-002). Phase 1 decides. |
+| 9 | Historical Formulation Tracking | Core scope (ADR-010). Built on NIH "same product" label links; version order and capture dates labelled inferred; each reported change confirmed by hand. Never claims when a manufacturer changed a formula. |
 
 Initial ingredient shortlist for Phase 1 testing (ADR-005): creatine, caffeine, beta-alanine, citrulline, BCAAs, EAAs, whey and plant protein, pre-workout blends. Delivery starts with a creatine vertical slice (ADR-004).
 
