@@ -24,11 +24,12 @@ function Try-Run($label, [scriptblock]$cmd) {
   Try-Run 'wsl -l -v' { wsl.exe -l -v }
   Try-Run '.wslconfig' { $p = Join-Path $env:USERPROFILE '.wslconfig'; if (Test-Path $p) { Get-Content $p } else { 'no .wslconfig (WSL defaults: 50% RAM, all CPUs)' } }
   Section 'Tools on Windows'
-  foreach ($t in 'docker','git','python','py','ollama','kubectl','kind','k3d','minikube','terraform','helm','uv','code') {
+  foreach ($t in 'docker','git','python','py','ollama','kind','k3d','minikube','terraform','tofu','helm','uv','code') {
     Try-Run $t { $c = Get-Command $t -ErrorAction SilentlyContinue; if ($c) { "$($c.Source)"; & $t --version } else { 'not found' } }
   }
+  Try-Run 'kubectl' { $c = Get-Command kubectl -ErrorAction SilentlyContinue; if ($c) { "$($c.Source)"; kubectl version --client } else { 'not found' } }
   Try-Run 'docker info (summary)' { docker info --format 'Server {{.ServerVersion}} | OS {{.OperatingSystem}} | CPUs {{.NCPU}} | Mem {{.MemTotal}} | Context: ' ; docker context ls }
-  Try-Run 'ollama models' { ollama list }
+  Try-Run 'ollama models (only if Ollama is running)' { if (Get-Process ollama -ErrorAction SilentlyContinue) { ollama list } else { 'Ollama not running; skipped' } }
   Section 'Listening ports of interest'
   Try-Run 'ports' { Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 80,443,3000,5432,6443,8000,8080,9090,11434 } | Select-Object LocalAddress, LocalPort, OwningProcess, @{n='Process';e={(Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName}} }
 } *> $out
