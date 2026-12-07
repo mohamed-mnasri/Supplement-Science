@@ -9,7 +9,7 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-003](ADR-003-research-licence.md) | Scientific full-text licences | CC BY and CC0 only; metadata for the rest | Approved 2026-12-07 | None |
 | [ADR-004](ADR-004-vertical-slice.md) | Delivery approach | Creatine vertical slice first | Approved 2026-12-07 | None |
 | [ADR-005](ADR-005-ingredient-shortlist.md) | Phase 1 ingredient shortlist | 8 ingredient groups incl. pre-workout blends | Approved 2026-12-07 | Phase 1 coverage |
-| [ADR-006](ADR-006-repository.md) | Repository | Private GitHub repo, public later; WSL2 clone (clone location superseded by ADR-020 if approved) | Approved 2026-12-07 | None |
+| [ADR-006](ADR-006-repository.md) | Repository | Private GitHub repo, public later; clone location superseded by ADR-020 | Approved 2026-12-07 | None |
 | [ADR-007](ADR-007-documentation-structure.md) | Documentation structure | CLAUDE.md + docs/ folder | Approved 2026-12-07 | ADR-006 |
 | [ADR-008](ADR-008-phase1-sampling.md) | Phase 1 sampling location | Claude's cloud workspace | Approved 2026-12-07 | None |
 | [ADR-009](ADR-009-language-validation.md) | French and Japanese validation | Machine-checked, labelled unvalidated, cut if weak | Approved 2026-12-07 | Evaluation framework |
@@ -23,9 +23,9 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-017](ADR-017-retrieval-embeddings.md) | Retrieval and embeddings | Postgres full-text + pgvector, RRF; BGE-M3 candidate | Approved 2026-12-07 | Phase 2 review |
 | [ADR-018](ADR-018-observability.md) | Observability | Prometheus + Grafana, JSON logs; tracing deferred | Approved 2026-12-07 | Phase 2 review |
 | [ADR-019](ADR-019-terraform-boundary.md) | Terraform vs manifests | Terraform: cluster + platform; Kustomize: app | Approved 2026-12-07 | Phase 2 review |
-| [ADR-020](ADR-020-windows-native-dev.md) | Development environment | Windows + Docker Desktop, no Linux distro; repo on D: | Proposed 2026-12-07 | Environment Readiness Report |
-| [ADR-021](ADR-021-kind-cluster.md) | Local Kubernetes | kind on Docker Desktop, created by Terraform | Proposed 2026-12-07 | Environment Readiness Report |
-| [ADR-022](ADR-022-ollama-on-host.md) | Model serving | Ollama on Windows host; 3-4B model; thermal limits | Proposed 2026-12-07 | Environment Readiness Report |
+| [ADR-020](ADR-020-windows-native-dev.md) | Development environment | Windows + Docker Desktop, no Linux distro; repo on D: | Approved 2026-12-07 | Environment Readiness Report |
+| [ADR-021](ADR-021-kind-cluster.md) | Local Kubernetes | kind on Docker Desktop, created by Terraform | Approved 2026-12-07 | Environment Readiness Report |
+| [ADR-022](ADR-022-ollama-on-host.md) | Model serving | Ollama on Windows host; 3-4B model; thermal limits | Approved 2026-12-07 | Environment Readiness Report |
 
 ## Deferred decisions
 

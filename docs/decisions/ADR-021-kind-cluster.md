@@ -1,6 +1,6 @@
 # ADR-021: Local Kubernetes with kind on Docker Desktop, created by Terraform
 
-- **Status:** Proposed 2026-12-07 (Phase 3; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
 - **Depends on:** ADR-019, ADR-020
 
 ## Problem
@@ -13,7 +13,7 @@ Kubernetes must be local, free, reproducible and created by Terraform (ADR-019).
 - B: Docker Desktop's built-in Kubernetes (switched on in the GUI).
 - C: minikube or k3d.
 
-## Decision (recommended)
+## Decision
 
 **A.**
 

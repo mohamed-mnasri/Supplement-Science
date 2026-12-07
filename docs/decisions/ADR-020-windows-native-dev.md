@@ -1,6 +1,6 @@
 # ADR-020: Develop on Windows with Docker Desktop; no Linux distro
 
-- **Status:** Proposed 2026-12-07 (Phase 3; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
 - **Depends on:** Environment Readiness Report; supersedes the clone location in ADR-006
 
 ## Problem
@@ -12,7 +12,7 @@ ADR-006 placed the local clone in a WSL2 Ubuntu filesystem, but the laptop has n
 - A: Windows only: repo on D:, tooling in PowerShell (uv, Terraform, kubectl), everything Linux in Docker containers.
 - B: Install an Ubuntu WSL distro and develop inside it.
 
-## Decision (recommended)
+## Decision
 
 **A.** Repository at `D:\projects\supplement-science`; `.gitattributes` forces LF line endings for scripts and code; Compose bind-mounts only source code. ADR-006's other parts (private GitHub repo, public later) stand.
 
