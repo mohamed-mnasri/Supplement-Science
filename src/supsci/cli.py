@@ -1,7 +1,9 @@
 """The `supsci` command. Later milestones add jobs (ingest, enrich, evaluate) here."""
 
+import json
 import os
 import subprocess
+from pathlib import Path
 
 import typer
 from sqlalchemy import create_engine, text
@@ -33,6 +35,23 @@ def dbt(ctx: typer.Context) -> None:
     }
     cmd = ["dbt", *ctx.args, "--project-dir", "dbt", "--profiles-dir", "dbt"]
     raise typer.Exit(code=subprocess.run(cmd, env=env, check=False).returncode)
+
+
+@app.command()
+def bench(
+    models: list[str] = typer.Option(  # noqa: B008
+        ["qwen3.5:4b", "phi4-mini", "qwen3.5:2b"], "--model", "-m", help="Ollama model tags."
+    ),
+    claims: Path = typer.Option(Path("eval/bench/m1_claims.jsonl")),  # noqa: B008
+    out: Path = typer.Option(Path("eval/results/m1")),  # noqa: B008
+    num_gpu: int | None = typer.Option(None, help="Limit GPU layers (rest on CPU)."),
+    explain: bool = typer.Option(True, help="Also generate sample explanations."),
+) -> None:
+    """M1 model benchmark: extraction quality, speed, GPU temperature, sample explanations."""
+    from supsci.llm.bench import run_benchmark
+
+    for s in run_benchmark(models, claims, out, num_gpu, explain):
+        typer.echo(json.dumps(s))
 
 
 @app.command()
