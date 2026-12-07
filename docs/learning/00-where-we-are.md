@@ -1,0 +1,206 @@
+# Where we are: a plain-language guide
+
+Written 2026-12-07, after Phase 4. Read time about 25 minutes. No code needed.
+
+This guide explains what Supplement Science is, how a RAG system works, what every tool on your laptop is for, and what was decided so far and why. Each section ends with a few questions. Try to answer them out loud or in writing before moving on; we will go through your answers together.
+
+---
+
+## 1. The project in one minute
+
+A supplement label says something like *"Creatine HCl: 189% better absorption, builds strength faster"*. Our app takes a claim like that and answers four questions:
+
+1. **What exactly is being claimed?** Which ingredient, how much, for whom, for how long, and what result.
+2. **What does the label actually contain?** Which form, how many milligrams per serving.
+3. **What does published research say?** Studies that support the claim, and studies that contradict it.
+4. **Does that research even apply to this product?** For example, a study that used 5 g of creatine monohydrate a day in trained men says little about a product with 750 mg of creatine HCl.
+
+The answer is a **verdict** (Supported, Conditional support, Mixed, Contradicted, Insufficient evidence, Unable to assess), always with the sources it used, so anyone can check it.
+
+It is not medical advice: it summarises evidence, it never tells a person what to take.
+
+**Check yourself**
+- In your own words, why is "a study found creatine works" not enough to say *this product's* claim is true?
+- What is the difference between "no evidence was found" and "the evidence says it does not work"?
+
+---
+
+## 2. What RAG is, from zero
+
+### 2.1 The problem with asking an AI directly
+
+A large language model (**LLM**) such as ChatGPT or our local `qwen3.5:4b` is a program trained on huge amounts of text to predict the next word. It writes fluent answers, but:
+
+- it only knows what was in its training text, which is old and unverified;
+- it cannot tell you *where* a fact came from;
+- when it does not know, it often makes something up that sounds right (a **hallucination**).
+
+For a project about evidence, that is unacceptable.
+
+### 2.2 The fix: look things up first, then answer
+
+**RAG** stands for **Retrieval-Augmented Generation**:
+
+1. **Retrieval:** search our own library of trusted documents for the passages most relevant to the question.
+2. **Augmented:** paste those passages into the instructions given to the LLM.
+3. **Generation:** the LLM writes its answer *from those passages*, and cites them.
+
+Think of an open-book exam. Without RAG the model answers from memory; with RAG it answers with the right pages open in front of it, and has to point to the page.
+
+### 2.3 The two halves of every RAG system
+
+```
+ OFFLINE (done in advance, as batch jobs)          ONLINE (when a user asks)
+
+ documents ──► clean ──► split into chunks          question
+                              │                         │
+                              ▼                         ▼
+                        turn each chunk           turn question
+                        into numbers               into numbers
+                        (embedding)                (embedding)
+                              │                         │
+                              ▼                         ▼
+                        store in database ◄──── find the closest chunks
+                                                        │
+                                                        ▼
+                                              LLM reads chunks + question
+                                                        │
+                                                        ▼
+                                              answer with citations
+```
+
+### 2.4 Key words, defined
+
+| Word | Plain meaning |
+| --- | --- |
+| **Corpus** | The library of documents we search. For us: open-access research articles. |
+| **Chunk** | A piece of a document small enough to be useful on its own, about one or two paragraphs. We search chunks, not whole papers, because a 15-page paper is mostly irrelevant to any one question. |
+| **Embedding** | A list of numbers (for us, 1,024 numbers) that represents the *meaning* of a piece of text. Texts with similar meaning get similar lists. |
+| **Embedding model** | The program that turns text into an embedding. Ours is **BGE-M3**. It is not a chat model; it only produces numbers. |
+| **Vector** | Another name for that list of numbers. A "vector database" stores them and finds the closest ones quickly. |
+| **Similarity** | How close two vectors are. We use **cosine similarity**: 1 means same direction (same meaning), 0 means unrelated. |
+| **Full-text search** | Classic keyword search, like a search box that matches words. Good at exact terms ("beta-alanine"), bad at synonyms. |
+| **Hybrid search** | Running keyword search and vector search together and merging the two result lists. Each covers the other's blind spots. |
+| **Prompt** | The instructions and text we send to the LLM. |
+| **Grounded** | An answer is grounded when every statement in it comes from the retrieved passages. |
+
+### 2.5 An everyday picture of embeddings
+
+Imagine placing every sentence on a giant map where nearby sentences mean similar things. "Creatine increases strength" and "creatine supplementation improved 1-RM bench press" end up close together, even though they share few words. "Creatine kinase as a marker of muscle damage" lands somewhere else, even though it contains the word *creatine*. An embedding is just the coordinates of a sentence on that map, in 1,024 dimensions instead of 2.
+
+Because BGE-M3 is **multilingual**, an Arabic or Japanese question lands near English passages that mean the same thing. That is how one English library can answer questions in four languages.
+
+### 2.6 What makes our RAG "advanced"
+
+A basic RAG demo retrieves a few chunks and lets the LLM write an answer. Ours adds:
+
+- **Structured claims:** the user's sentence is first turned into fields (ingredient, dose, duration, population, outcome), so searching and comparing is precise.
+- **Contradiction-aware retrieval:** for every claim we also search for studies that found *no effect* or the opposite, and keep room for them in the results, so supportive papers cannot crowd them out.
+- **Rules decide, the LLM explains:** the LLM labels each passage (supports, contradicts, ...) and writes the explanation, but plain Python code applies a fixed rule table to pick the verdict. Numbers (doses, conversions) are always computed by code, never by the LLM.
+- **Evaluation:** a frozen test set with known answers, so every change is measured instead of guessed.
+
+**Check yourself**
+- Why do we split papers into chunks instead of embedding whole papers?
+- Give one example where keyword search would win over vector search, and one where vector search would win.
+- Why should the LLM not be the one that decides the verdict?
+
+---
+
+## 3. Our data: where the knowledge comes from
+
+| Source | What it gives us | Why this one |
+| --- | --- | --- |
+| **DSLD** (NIH Dietary Supplement Label Database) | Supplement labels: ingredients, amounts, serving sizes, the marketing statements printed on the label, and links between versions of the same product | Free, official, public domain (CC0), has an API |
+| **PubMed / E-utilities** | Search over research article metadata (titles, abstracts, IDs) | Free official search for biomedical research |
+| **PMC Cloud** (PubMed Central open-access copies on AWS) | Full text of open-access articles | Free, and each article states its licence |
+| **Crossref** | Which articles were retracted | Free API |
+
+**Licences matter.** We only store and show the full text of articles licensed **CC BY** or **CC0**, which allow reuse with credit. That is about a quarter to a half of all trials, depending on the ingredient. For the rest we keep only metadata, and the app says "not retrieved", never "refuted".
+
+**What Phase 1 found (real samples, not guesses):** DSLD holds more real marketing claims than expected; NIH links labels of the same product, which makes formulation history possible; units are messy (`mg`, `Gram(s)`, `grams`...), so cleaning them is real work; open-access research exists for all eight ingredients, including studies that found no effect.
+
+**Check yourself**
+- Why can we not just download every paper about creatine?
+- What does the app say when the relevant studies exist but are not open access?
+
+---
+
+## 4. The pieces of the system, one by one
+
+Here is how the tools on your laptop map onto the RAG picture from section 2.3.
+
+```
+            ┌───────────────────────── Your laptop (Windows) ─────────────────────────┐
+            │                                                                         │
+ DSLD, PMC ─┼─► Python jobs ──► PostgreSQL + pgvector ◄── Python API + web page ◄─── you
+            │      │              (all data, all vectors)        │                    │
+            │      └──────────────► Ollama ◄─────────────────────┘                    │
+            │                  (qwen3.5:4b + bge-m3, on the GPU)                      │
+            │                                                                         │
+            │   Docker Desktop runs Postgres, the API and the jobs in containers.     │
+            │   Later, kind runs them as a small Kubernetes cluster, built by         │
+            │   Terraform.                                                            │
+            └─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Python (3.13, managed by uv)
+All our own code: fetching data, cleaning it, chunking, calling the models, retrieval, verdict rules, the web API. **uv** installs the right Python version and the right library versions for this project only, so nothing clashes with other projects or your system Python.
+
+### PostgreSQL + pgvector
+**PostgreSQL** is a database: tables of rows, queried with SQL. **pgvector** is an add-on that lets one column hold embeddings and find the nearest ones. Putting labels, articles, chunks, vectors, claims and verdicts in one database means one query can say "find chunks close to this claim, *but only* from human trials that are not retracted", which is hard when vectors live in a separate system.
+
+### Ollama with qwen3.5:4b and bge-m3
+**Ollama** is a free program that runs AI models locally and answers over a small web address (`localhost:11434`).
+- **qwen3.5:4b** is the LLM: 4 billion parameters, compressed to about 3 GB so it fits on your 6 GB graphics card. It extracts structured claims, labels passages and writes explanations. It is a candidate: milestone M1 compares it with one or two others.
+- **bge-m3** is the embedding model from section 2.4.
+Running locally means zero cost and no data leaves the laptop. The trade-off: a 4B model is much less capable than big cloud models, which is one more reason code, not the LLM, makes the decisions.
+
+### Docker Desktop and containers
+A **container** is a sealed box holding a program plus everything it needs to run. The `pgvector/pgvector:pg17` box, for example, contains a ready Linux + PostgreSQL + pgvector. **Docker** runs these boxes. Benefits: nothing to install by hand, identical behaviour on any machine, easy to delete. **Docker Compose** starts several containers together from one file; we use it for daily development. We capped Docker at 10 GB of RAM because Windows and your other apps already use a lot.
+
+### Kubernetes and kind
+**Kubernetes** runs containers the way companies do in production: it restarts crashed programs, runs scheduled jobs, stops one heavy job from starving the others, and updates the app without downtime. Real Kubernetes spans many machines; **kind** ("Kubernetes in Docker") fakes a small cluster inside Docker on your laptop. We use it to *demonstrate* those behaviours honestly, not to claim production scale.
+
+### Terraform
+**Terraform** describes infrastructure in text files ("I want a cluster with these namespaces and memory limits"), then creates it and later tells you if reality drifted from the files. It is "infrastructure as code": reproducible and reviewable like any other code.
+
+### Git and GitHub
+Every change is a commit; every phase ended with a pull request (PR) you approved. GitHub Actions (CI) will run the tests automatically on each PR.
+
+**Check yourself**
+- Why do we keep vectors in PostgreSQL instead of a separate vector database?
+- What is the difference between Docker Compose and Kubernetes in this project, and why keep both?
+- Why does the model run directly on Windows (Ollama) instead of inside a container?
+
+---
+
+## 5. What we did in each phase, and why
+
+| Phase | What happened | Why it mattered |
+| --- | --- | --- |
+| 0 Requirements | Agreed the 9 features, what is out of scope, zero cost, and to start with one ingredient (creatine) end to end | A clear target stops the project from sprawling |
+| 1 Data feasibility | Pulled real samples from DSLD and PMC and measured them | Design based on real data, not assumptions |
+| 2 Architecture | Designed how the parts fit: one Python codebase, one database, rules-based verdicts, hybrid search | Decisions made once, written down, explainable |
+| 3 Environment check | Inspected your laptop: 6 GB GPU, 32 GB RAM with little free, Windows only | The design must fit the machine it runs on |
+| 4 Setup | Installed Terraform, kind, Python 3.13; set Ollama limits; pulled the models; verified everything works together | A working base before writing app code |
+
+Each important decision is an **ADR** (Architecture Decision Record) in `docs/decisions/`: a one-page note saying the problem, the options, what we chose and why. You do not need to memorise numbers like "ADR-017"; what matters is being able to explain the choice.
+
+The decisions worth being able to explain in an interview:
+
+1. **Start with one ingredient, end to end.** Something works early, and every later improvement is measured against it.
+2. **One codebase, one database.** One developer, one data model: microservices and extra databases would add work without benefit.
+3. **The LLM extracts and explains; code decides.** Verdicts are reproducible and every one can be traced to a rule.
+4. **Hybrid search in PostgreSQL with a multilingual embedding model.** One library serves four languages; keyword search covers exact terms.
+5. **Ollama on Windows, not in the cluster.** Direct GPU access on a laptop card; the cluster treats it as an outside service.
+
+**Check yourself**
+- Pick one of the five decisions and explain it to an imaginary interviewer in three sentences.
+
+---
+
+## 6. What happens next
+
+Phase 5 is the plan for building (`docs/plan.md`). From now on, each milestone starts with a short explanation of the concepts **before** any code, and in each one you write or explain a meaningful piece yourself. Routine boilerplate I build and mention; the parts that carry real decisions, we do together.
+
+When you have read this, send me your answers to a few of the questions above (any you like, rough is fine). That tells me what to explain more, and we start the first milestone only when you are comfortable.

@@ -50,6 +50,7 @@ Mohamed must be able to explain and rebuild every important part. When introduci
 | `docs/tooling.md` | Development tooling register |
 | `docs/data/` | Data readiness report and source/licence register (Phase 1) |
 | `docs/architecture.md`, `docs/environment.md`, `docs/plan.md`, `docs/evaluation.md` | Created when their phase starts |
+| `docs/learning/` | Plain-language lessons for Mohamed, one per milestone, written before the code (start with `00-where-we-are.md`) |
 
 ## Development tooling rules
 
