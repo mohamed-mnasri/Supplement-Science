@@ -1,6 +1,6 @@
 # Environment
 
-Phase 3 Environment Readiness Report, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #3; Docker VM capped at 10 GB). Section 10 is the Phase 4 setup guide; section 11 will hold the validation results.
+Phase 3 Environment Readiness Report, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #3; Docker VM capped at 10 GB). Section 10 is the Phase 4 setup guide; section 11 holds the validation results (2026-12-07: environment ready).
 
 **Summary: ready with limitations.** The laptop can run the whole design: a 4B model and the embedding model fit in the RTX 2060's 6 GB of video memory, and 32 GB of RAM is enough for a small local cluster if memory is capped. The environment is **Windows only**: there is no Linux distribution installed, only Docker Desktop's internal `docker-desktop` WSL distro. Every command in this project therefore runs in **Windows PowerShell**, and everything Linux-based runs inside Docker containers. Missing tools: Terraform, kind, and a project Python version. The main risks are memory pressure from other apps and laptop thermals.
 
@@ -244,3 +244,64 @@ kubectl get nodes
 kind delete cluster --name supsci-smoke
 ```
 Expect one node with status `Ready`. The real cluster is created by Terraform during implementation.
+
+## 11. Environment Validation Report
+
+Run on Mohamed's laptop on 2026-12-07 (evening, local time) by Claude, working directly on the machine in Windows PowerShell. Source: `supsci-verify.txt` from `scripts/setup/verify-environment.ps1` (commit `923be0a`) and a Step 6 GPU log. **Result: environment ready.** Every check passed; three points need attention (sections 11.3 and 11.4).
+
+### 11.1 What changed on the machine
+
+| Change | How | Undo |
+| --- | --- | --- |
+| Repository cloned to `C:\Users\Mohamed\Desktop\PROJECTS\portfolio\Supplement_Science` (not `D:\projects\supplement-science`, see 11.4) | `git clone`; repo-local `core.autocrlf input` (global Git config untouched) | Delete the folder |
+| Terraform 1.17.2, kind 0.33.0, uv | `winget install --scope user` (no admin) | `winget uninstall --id <id> -e` |
+| Python 3.13.18 for the project | `uv python install 3.13` | `uv python uninstall 3.13` |
+| `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=2` | User environment variables; Ollama restarted | Remove the two variables in Settings |
+| `bge-m3` pulled (`qwen3.5:4b` was already present) | `ollama pull bge-m3` | `ollama rm bge-m3` |
+| Empty 0-byte file `C:\Windows\System32\uv` deleted (it shadowed the real `uv` on PATH) | Elevated `Remove-Item`, approved by Mohamed | Not needed |
+| Images `pgvector/pgvector:pg17` and `curlimages/curl:latest` pulled | By the verification script | `docker rmi <image>` |
+
+`.wslconfig` already held `memory=10GB`, so it was left as is. Existing Docker containers belong to another project and were not touched; the script's temporary `supsci-pgtest` container was removed at the end.
+
+### 11.2 Verification results
+
+| Check | Result | Status |
+| --- | --- | --- |
+| Git | 2.56.1 | Pass |
+| uv / Python 3.13 | uv found on PATH; Python 3.13.18 at `%APPDATA%\uv\python\cpython-3.13-windows-x86_64-none` | Pass |
+| Terraform | 1.17.2 (1.17.3 available) | Pass |
+| kind | 0.33.0 | Pass |
+| kubectl | Client 1.36.1 (Docker Desktop) | Pass |
+| Docker | Client and server 29.9.3 | Pass |
+| Docker VM memory | 10,429,939,712 bytes, 12 CPUs | Pass |
+| Ollama | 0.40.17; `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=2` | Pass |
+| Models | `qwen3.5:4b` (3.3 GB), `bge-m3` (1.2 GB) | Pass |
+| BGE-M3 embedding dimension | 1024 | Pass |
+| pgvector in a container | Extension 0.8.7; cosine distance `[1,2,3]` vs `[1,2,4]` = 0.0085 | Pass |
+| Container to host Ollama | `host.docker.internal` = 192.168.65.254; `/api/version` returned 0.40.17 | Pass (no bind-address change needed) |
+| Free ports | **5432 in use** by a Windows `postgres` process; 3000, 6443, 8000, 8080, 9090 free | Attention |
+| GPU at rest | RTX 2060, 6,144 MiB, 2,698 MiB used, 51 °C | Pass |
+| Free RAM | 5 GB | Attention |
+
+### 11.3 GPU temperature run (Step 6)
+
+`qwen3.5:4b`, thinking off, prompt from Step 6, nvidia-smi sampled every 2 s.
+
+| Measure | Value |
+| --- | --- |
+| Wall time including model load | 10.2 s |
+| `ollama ps` | 3.1 GB, **100% GPU**, context 4096 |
+| Temperature | 47 °C before, **peak 58 °C**, 50 °C after |
+| VRAM used | 2.6 GB before, **5.5 GB** with the model loaded (of 6.1 GB) |
+| Peak utilisation | 86 % |
+
+The answer was correct and on topic. With the model loaded only about 0.6 GB of VRAM is left, so loading BGE-M3 at the same time will push part of a model to the CPU, as section 4 predicted. The 80 °C stop rule is far away for short runs; sustained batch temperatures are measured in the benchmark milestone.
+
+### 11.4 Deviations and follow-ups
+
+1. **Repository location.** The repo lives in `C:\Users\Mohamed\Desktop\PROJECTS\portfolio\Supplement_Science` at Mohamed's request, not on D:. C: has about 168 GB free, enough for the repo; Docker data and models stay at their defaults.
+2. **Port 5432 is taken** by a Postgres installed on Windows for another project. The Compose stack publishes Postgres on host port **55432**, and every Supplement Science container, volume and network uses the `supsci-` prefix so nothing collides with the other project.
+3. **Memory pressure.** Only 5 GB of RAM was free during the run. Close heavy apps before starting the kind cluster, or start Compose and kind one at a time.
+4. **Verification script bug, fixed.** Helpers named `H` and `R` were overridden by PowerShell's built-in aliases `h` (Get-History) and `r` (Invoke-History); renamed to `Write-Section` and `Invoke-Check`.
+5. **Two copies of uv** are installed (`%USERPROFILE%\.local\bin` 0.10.6 and winget 0.13.13); the older one comes first on PATH. Both work; remove one later if versions matter.
+6. **Not run:** Step 8 kind smoke test (optional); the real cluster is created by Terraform.
