@@ -14,13 +14,21 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-008](ADR-008-phase1-sampling.md) | Phase 1 sampling location | Claude's cloud workspace | Approved 2026-12-07 | None |
 | [ADR-009](ADR-009-language-validation.md) | French and Japanese validation | Machine-checked, labelled unvalidated, cut if weak | Approved 2026-12-07 | Evaluation framework |
 | [ADR-010](ADR-010-history-in-scope.md) | Feature 9 scope after Phase 1 | Core scope; NIH same-product links, inferred order labelled | Approved 2026-12-07 | Data Readiness Report |
+| [ADR-011](ADR-011-modular-monolith.md) | Application shape | Modular monolith: one image, separate API and job workloads | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-012](ADR-012-data-layers.md) | Data layers and modelling | JSONB raw snapshots; dbt core models; Alembic app schema | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-013](ADR-013-orchestration.md) | Scheduling and job recovery | K8s CronJobs/Jobs + Postgres work queue; Compose for dev | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-014](ADR-014-verdict-engine.md) | Verdict engine | Deterministic rules; LLM extracts, classifies, explains | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-015](ADR-015-access-control.md) | Access control | Workspaces with Postgres row-level security | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-016](ADR-016-ui-stack.md) | UI stack | FastAPI + Jinja2 + HTMX | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-017](ADR-017-retrieval-embeddings.md) | Retrieval and embeddings | Postgres full-text + pgvector, RRF; BGE-M3 candidate | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-018](ADR-018-observability.md) | Observability | Prometheus + Grafana, JSON logs; tracing deferred | Proposed 2026-12-07 | Phase 2 review |
+| [ADR-019](ADR-019-terraform-boundary.md) | Terraform vs manifests | Terraform: cluster + platform; Kustomize: app | Proposed 2026-12-07 | Phase 2 review |
 
 ## Deferred decisions
 
 | Decision | Waits for |
 | --- | --- |
-| History design | Phase 2 |
-| Evaluation targets | Phase 1 baselines |
+| Evaluation targets | Baselines in implementation |
 | Local LLM, embedding model, reranker | Phase 3 hardware check |
 | Kubernetes distribution; where Ollama runs | Phase 3 |
-| UI stack; Terraform vs Helm split; dbt vs plain SQL; orchestration | Phase 2 |
+| Type checker, dependency manager, exact tool versions | Phase 4 |
