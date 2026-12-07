@@ -1,6 +1,6 @@
 # Data Readiness Report
 
-Phase 1 report, 2026-12-07. Status: **awaiting Mohamed's approval** (gate to Phase 2).
+Phase 1 report, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #1).
 
 **Overall: Ready with limitations.** Real records show the data is better than Phase 0 assumed. DSLD labels hold genuine marketing claims (not only short FDA statements), and NIH links labels of the same product, so historical tracking is feasible. Open-access research covers all eight shortlisted ingredients, including null and contradicting trials. The main limits are messy units and serving sizes, a DSLD snapshot that is about 14 months old, an open-access coverage gap of roughly 60 to 75% of trials, and two sources whose reuse terms still need confirming.
 
@@ -89,7 +89,7 @@ Counts per ingredient, 2026-12-07. Context filter: exercise, athletes, resistanc
 | 3 Evidence Review | Ready with limitations | Open-access gap; relevance screening needed |
 | 4 Supplement Comparison | Ready with limitations | Prices are user-entered by design |
 | 5 Multilingual RAG | Ready with limitations | Depends on evaluation set (ADR-009); no data blocker |
-| 6 Research Quality Assessment | Requires additional investigation | Funding and conflict sections in JATS XML not yet profiled |
+| 6 Research Quality Assessment | Ready with limitations | Funding and conflicts structured in most, not all, articles; sample size needs extraction from methods text |
 | 7 Evidence levels | Ready with limitations | Exact-product evidence will be rare (manufacturer-funded studies only) |
 | 8 Explainable verdicts | Ready with limitations | Depends on 2, 3, 6 and 7 |
 | 9 Historical tracking | Ready with limitations | Same-product links confirmed by NIH; version order and dates inferred |
@@ -105,9 +105,9 @@ Counts per ingredient, 2026-12-07. Context filter: exercise, athletes, resistanc
 
 ## Remaining items
 
-1. DSLD bulk download and rate limits: not documented; check before full ingestion.
+1. DSLD bulk download and rate limits: still not documented (the API guide page has no content); ingestion throttles and backs off.
 2. ODS reuse terms: confirm (page footer not readable from here).
 3. Retraction Watch dataset licence through Crossref: confirm.
-4. Funding and conflict-of-interest fields in PMC XML: profile 20 articles (Feature 6).
+4. Funding and conflict-of-interest fields: checked 2026-12-07 on 20 CC BY trials. All 20 have funding and conflict text; 17 have a structured `funding-group` and 16 a structured conflict statement; 19 mention limitations. Feature 6 moves to Ready with limitations.
 5. Claim heuristic precision: measure when the evaluation set is labelled.
 6. Feature 9 scope: settled by ADR-010 (approved 2026-12-07), back in core scope.
