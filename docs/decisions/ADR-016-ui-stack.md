@@ -1,6 +1,6 @@
 # ADR-016: Server-rendered UI with FastAPI templates and HTMX
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-011
 
 ## Problem
@@ -13,7 +13,7 @@ The demo, multilingual answers and Arabic right-to-left layout need a real UI; o
 - B: React or Next.js single-page app.
 - C: FastAPI with Jinja2 templates and HTMX for partial updates.
 
-## Decision (recommended)
+## Decision
 
 **C.**
 

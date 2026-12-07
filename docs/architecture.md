@@ -1,12 +1,12 @@
 # Architecture
 
-Phase 2 proposal, 2026-12-07. Status: **awaiting Mohamed's approval** (gate to Phase 3). Decisions are recorded as ADR-011 to ADR-019 (Proposed). Choices that depend on hardware (model sizes, Kubernetes distribution, where Ollama runs) are left open for Phase 3 and marked as such.
+Phase 2 proposal, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #2). Decisions are recorded as ADR-011 to ADR-019 (approved). Hardware-dependent choices were settled in Phase 3 (ADR-020 to ADR-022): Windows with Docker Desktop, kind created by Terraform, and Ollama on the Windows host.
 
 **In one paragraph.** Supplement Science is a modular monolith: one Python codebase, built into one container image, run as an API service and a set of batch jobs. PostgreSQL with pgvector is the only datastore: raw source snapshots, dbt-modelled label and formulation tables, the evidence index (full-text and vector), claims, verdicts and evaluation results all live there. A local LLM (served by Ollama) does three narrow jobs: extract structured claims, extract study characteristics, and classify passage stance; it also writes explanations. It never computes numbers and never chooses a verdict: deterministic Python and SQL do both. Everything runs on a local Kubernetes cluster that Terraform provisions; Docker Compose is kept for the fast inner development loop.
 
 ## 1. Requirements recap
 
-Functional scope is in [scope.md](scope.md) (Features 1-9, ADR-010 puts Feature 9 in core). The architecture must also show: Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality, automated evaluation, citations, access control, privacy, CI/CD, observability and failure recovery, all at zero cost on one Windows PC with WSL2.
+Functional scope is in [scope.md](scope.md) (Features 1-9, ADR-010 puts Feature 9 in core). The architecture must also show: Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality, automated evaluation, citations, access control, privacy, CI/CD, observability and failure recovery, all at zero cost on one Windows laptop with Docker Desktop (ADR-020).
 
 Quality attributes, in priority order:
 
@@ -224,16 +224,16 @@ The rule trace is stored with the verdict, so every verdict can be replayed and 
 ```mermaid
 flowchart TB
   subgraph Windows host
-    subgraph WSL2[WSL2 Linux]
-      TF[Terraform] -->|creates| K8S
-      KCTL[kubectl / kustomize]
+    TF[Terraform] -->|creates| K8S
+    KCTL[kubectl / kustomize]
+    OLLH[Ollama on host, ADR-022]
+    subgraph DDVM[Docker Desktop VM]
       DC[Docker Compose: inner dev loop]
-      subgraph K8S[Local Kubernetes cluster, distribution chosen in Phase 3]
+      subgraph K8S[kind cluster, ADR-021]
         subgraph ns_app[namespace: supsci]
           API[api Deployment]
           JOBS[CronJobs and Jobs]
           PG[(postgres StatefulSet + PVC)]
-          OLL[ollama, if in cluster]
         end
         subgraph ns_obs[namespace: observability]
           PROM[Prometheus]
@@ -241,7 +241,9 @@ flowchart TB
         end
       end
     end
-    GPU[GPU, if present]
+    GPU[RTX 2060, 6 GB]
+    OLLH --> GPU
+    K8S -->|host.docker.internal:11434| OLLH
   end
   GH[GitHub Actions] -->|build, test, push image| GHCR[(GitHub Container Registry)]
   GHCR -->|pull| K8S
@@ -396,7 +398,7 @@ Detailed milestones and acceptance criteria come in Phase 5 (`docs/plan.md`). Th
 | Study profile extraction quality | High | Local model size (Phase 3) |
 | Contradiction-aware retrieval and its evaluation | High | Human-labelled stance set |
 | Verdict rules | Medium | Agreement on rule table with Mohamed |
-| Kubernetes + Terraform on WSL2 | Medium | Distribution and GPU access (Phase 3) |
+| Kubernetes + Terraform on Docker Desktop | Medium | kind provider maturity; memory cap (ADR-021) |
 | Multilingual answers | Medium | Model quality in Arabic and Japanese |
 | Historical tracking | Medium | Manual confirmation workload |
 

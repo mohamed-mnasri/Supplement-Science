@@ -1,6 +1,6 @@
 # ADR-013: Kubernetes CronJobs and Jobs over a work-queue table; Compose for development
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-011
 
 ## Problem
@@ -13,7 +13,7 @@ Ingestion, transformation and enrichment must run on a schedule, survive crashes
 - B: Kubernetes CronJobs and Jobs, with job state and work items in Postgres (SKIP LOCKED leases).
 - C: Cron on the host.
 
-## Decision (recommended)
+## Decision
 
 **B.** Docker Compose remains the inner development loop; Kubernetes is the deployment target.
 

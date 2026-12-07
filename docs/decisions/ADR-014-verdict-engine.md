@@ -1,6 +1,6 @@
 # ADR-014: Deterministic verdict rules; the LLM extracts, classifies and explains
 
-- **Status:** Proposed 2026-12-07 (Phase 2; awaiting Mohamed's approval)
+- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
 - **Depends on:** ADR-001, ADR-010
 
 ## Problem
@@ -12,7 +12,7 @@ Verdicts on real products must be consistent, explainable and conservative; LLMs
 - A: LLM reads evidence and writes the verdict.
 - B: LLM extracts claims and study facts and labels passage stance; Python computes applicability, evidence level and the verdict from a versioned decision table; the LLM writes the explanation from the rule trace.
 
-## Decision (recommended)
+## Decision
 
 **B.**
 
