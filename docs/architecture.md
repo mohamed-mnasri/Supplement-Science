@@ -6,7 +6,7 @@ Phase 2 proposal, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #2)
 
 ## 1. Requirements recap
 
-Functional scope is in [scope.md](scope.md) (Features 1-9, ADR-010 puts Feature 9 in core). The architecture must also show: Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality, automated evaluation, citations, access control, privacy, CI/CD, observability and failure recovery, all at zero cost on one Windows PC with WSL2.
+Functional scope is in [scope.md](scope.md) (Features 1-9, ADR-010 puts Feature 9 in core). The architecture must also show: Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality, automated evaluation, citations, access control, privacy, CI/CD, observability and failure recovery, all at zero cost on one Windows laptop with Docker Desktop (ADR-020).
 
 Quality attributes, in priority order:
 
@@ -398,7 +398,7 @@ Detailed milestones and acceptance criteria come in Phase 5 (`docs/plan.md`). Th
 | Study profile extraction quality | High | Local model size (Phase 3) |
 | Contradiction-aware retrieval and its evaluation | High | Human-labelled stance set |
 | Verdict rules | Medium | Agreement on rule table with Mohamed |
-| Kubernetes + Terraform on WSL2 | Medium | Distribution and GPU access (Phase 3) |
+| Kubernetes + Terraform on Docker Desktop | Medium | kind provider maturity; memory cap (ADR-021) |
 | Multilingual answers | Medium | Model quality in Arabic and Japanese |
 | Historical tracking | Medium | Manual confirmation workload |
 
