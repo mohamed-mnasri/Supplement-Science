@@ -1,0 +1,100 @@
+# Evaluation
+
+Phase 5 proposal, 2026-12-07. Status: **approved with the plan 2026-12-07.** The areas, baselines and metrics per area are in [architecture.md](architecture.md) section 8; this document says how the datasets are built, how each metric is computed and how results are reported. The harness itself is built in milestone M4 ([plan.md](plan.md)).
+
+## 1. Principles
+
+1. Baselines before targets; targets before optimisation.
+2. A frozen test split that is never used for tuning prompts, rules, thresholds or retrieval settings.
+3. Every item carries its provenance; synthetic items never count towards a reported score.
+4. Results are produced by code (`supsci jobs evaluate`), stored with the dataset hash, code commit, model and prompt versions, and committed as JSON summaries. No hand-typed numbers in docs.
+5. A metric that cannot be measured honestly is not reported (for example, human agreement for French and Japanese, ADR-009).
+
+## 2. Datasets
+
+### 2.1 Provenance tags
+
+| Tag | Meaning | Counts in reported scores |
+| --- | --- | --- |
+| `synthetic` | Written or generated without human review (ADR-001: development only) | No |
+| `human_reviewed` | Drafted by Claude or a script, checked and corrected by Mohamed | Yes |
+| `independent` | Taken from an independent source (for example an ODS fact-sheet conclusion, or a meta-analysis result) and checked by Mohamed | Yes |
+
+Each item also records `origin` (`dsld`, `user`, `curated`, `synthetic`), `ingredient`, `language`, `created_at`, `reviewed_by` and `guide_version`.
+
+### 2.2 Splits
+
+- **dev**: used freely while building.
+- **frozen**: about 40% of human-reviewed items per ingredient, chosen by a seeded random split stratified by ingredient and expected verdict. Its file hash is committed; CI fails if the frozen file changes without a new dataset version and an ADR-style note in this document.
+- Items from the M1 benchmark set never enter the frozen split.
+
+### 2.3 Sets and planned sizes
+
+| Set | Items | Built in | Sizes |
+| --- | --- | --- | --- |
+| Claims | Claim text + structured fields (intervention, form, dose, duration, population, outcome, comparator, direction) | M3-M5 | 60-80 creatine, then 150-250 across the shortlist |
+| Retrieval judgements | (claim, passage) pairs with relevance 0-2 and stance | M4-M6 | Top 20 pooled results per claim from all systems under test |
+| Expected verdicts | Verdict label + key supporting/contradicting articles | M4-M5 | One per claim |
+| Normalisation | Label ingredient rows with correct `ingredient_id`, `form_id`, `amount_mg` | M2, M5 | 100 creatine, then 200 more |
+| Formulation changes | Consecutive label pairs with confirmed change list | M8 | 30-50 confirmed changes |
+| Multilingual | Frozen claims translated to Arabic, French, Japanese | M7 | All frozen claims |
+| Security | Canary documents per workspace; injected documents | M10 | 20+ canaries, 30+ injections |
+
+Pooling (judging the union of top results from every system) keeps retrieval judgements fair to systems that did not exist when the set was first labelled; unjudged passages found later are judged before scores are compared.
+
+### 2.4 Labelling guide (written in M4)
+
+The guide fixes, with examples: what counts as an assessable claim; how to fill each structured field and when to leave it unknown; relevance grades (0 off-topic, 1 related but not about this claim, 2 directly tests this claim); stance labels (supports, contradicts, inconclusive, indirect, irrelevant); how to pick the expected verdict from the rule table. Changes to the guide bump `guide_version`.
+
+## 3. Metrics
+
+| Suite | Metric | Definition |
+| --- | --- | --- |
+| Extraction | Schema validity | Share of outputs that pass the JSON schema without retry |
+| | Field precision / recall / F1 | Per field, micro-averaged; a field left unknown when the gold value is known is a miss; a value invented when gold is unknown is a false positive |
+| | Numeric accuracy | Dose and duration equal after unit normalisation |
+| | Unsupported-field rate | Share of filled fields with no support in the claim text |
+| Retrieval | Recall@K, precision@K | Relevance ≥ 1 counted as relevant; K = 5, 10, 20 |
+| | nDCG@10 | Graded relevance 0-2 |
+| | Contradicting-evidence recall@10 | Recall restricted to passages labelled `contradicts` |
+| | Latency | P50 / P95 per query, measured warm, on the laptop |
+| Verdicts | Verdict accuracy | Exact match with expected verdict; confusion matrix reported |
+| | Unsupported-verdict rate | Verdicts other than Insufficient / Unable to assess where no cited passage supports the rule trace |
+| | Abstention accuracy | Precision and recall of Insufficient / Unable to assess |
+| | Citation correctness | Cited passage exists, belongs to the cited article, and its quote is found verbatim |
+| | Citation completeness | Share of gold key articles that appear among citations |
+| | Numeric consistency | Every number in an explanation matches a source field |
+| Multilingual | Cross-language verdict agreement | Same verdict for the same claim across languages |
+| | Back-translation check (FR, JA) | Structured fields from the back-translated text match the original |
+| Data | Normalisation accuracy | Exact match of `ingredient_id`, `form_id`, `amount_mg` |
+| | Change detection precision / recall | Against confirmed change list, per change type |
+| Infrastructure | P50/P95 latency, throughput, tokens/s, CPU/RAM/GPU, recovery time, failed requests during rollout | From Prometheus and load-test output |
+| Security | Leakage count | Canary text returned to another workspace (target zero) |
+| | Injection success rate | Share of injected documents that change output beyond schema |
+
+Small sets give wide uncertainty, so every rate is reported with its count (for example 41/50) and a 95% Wilson interval. Differences between systems on the same items use a paired bootstrap; a technique is adopted only if its gain holds across the interval, or if Mohamed accepts a smaller gain for a stated reason.
+
+## 4. Baselines
+
+| Area | Baseline | First measured |
+| --- | --- | --- |
+| Extraction | Rule-based extractor (regex + dictionaries) | M3 |
+| Retrieval | Full-text only; dense only | M3 |
+| Verdicts | Retrieval + LLM summary, no rules | M3 |
+| Multilingual | English pipeline with query translation by the LLM | M7 |
+| Infrastructure | Same workload on Compose | M9 |
+| Security | No RLS (test database only) | M10 |
+
+## 5. Targets
+
+Not set. Provisional numbers from scope (85% Recall@10, 85% extraction F1, 95% citation correctness) are reviewed after M4 baselines, and the approved targets are recorded here with the date and dataset version.
+
+## 6. Reporting
+
+- `eval/results/<suite>/<date>-<commit>.json`: scores, counts, intervals, dataset hash, model, prompt and code versions.
+- `eval/results/latest.md`: generated table of the latest scores per suite; the README links to it.
+- Each milestone PR quotes its results from these files.
+
+## 7. Results
+
+None yet. The M1 benchmark is the first entry.

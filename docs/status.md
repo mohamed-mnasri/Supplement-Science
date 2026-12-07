@@ -4,10 +4,10 @@ Last updated: 2026-12-07
 
 | Item | State |
 | --- | --- |
-| Current phase | Phase 4: environment setup (started 2026-12-07) |
-| Last gate passed | Phase 3 environment readiness approved 2026-12-07 (PR #3) |
-| Next step | Mohamed runs the setup guide (`docs/environment.md` section 10) and uploads the verification report |
-| Next gate | Environment validated before Phase 5 (milestone plan) |
+| Current phase | Phase 5: milestone plan (started 2026-12-07) |
+| Last gate passed | Phase 4 environment setup and validation merged 2026-12-07 (PR #4) |
+| Next step | Mohamed reviews `docs/plan.md`, `docs/evaluation.md`, ADR-023 and ADR-024 |
+| Next gate | Plan approved before Phase 6 milestone M0 (skeleton) |
 | Schedule | None; work proceeds at Mohamed's pace |
 
 ## Blockers
@@ -17,4 +17,5 @@ None.
 ## Open questions
 
 - Still open from Phase 1 (non-blocking): ODS reuse terms; Retraction Watch dataset licence; DSLD rate limits undocumented (ingestion throttles and backs off).
-- Exact LLM choice waits for Phase 4 benchmarks (2-3 candidate 3-4B models).
+- Exact LLM choice and embedding serving path: milestone M1 benchmark.
+- Free RAM was 5 GB at validation; Compose and the kind cluster run one at a time (plan section 3).
