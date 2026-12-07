@@ -1,0 +1,18 @@
+# dbt owns the staging, intermediate and core schemas (ADR-012).
+# Models arrive in milestone M2; M0 only checks the connection (`dbt debug`).
+name: supsci
+version: "0.1.0"
+config-version: 2
+profile: supsci
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  supsci:
+    staging:
+      +schema: staging
+      +materialized: view

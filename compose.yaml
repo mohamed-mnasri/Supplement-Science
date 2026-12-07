@@ -1,0 +1,32 @@
+# Inner development loop (ADR-013). Every name starts with supsci- so nothing
+# collides with other projects on this machine.
+name: supsci
+
+services:
+  supsci-postgres:
+    image: pgvector/pgvector:pg17
+    container_name: supsci-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-supsci}
+      POSTGRES_USER: ${POSTGRES_USER:-supsci}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - supsci-pgdata:/var/lib/postgresql/data
+    networks:
+      - supsci-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  supsci-pgdata:
+    name: supsci-pgdata
+
+networks:
+  supsci-net:
+    name: supsci-net
