@@ -84,6 +84,19 @@ models:
               arguments:
                 values: [detected, confirmed, rejected]
 
+  - name: article
+    description: One row per open-licence research article (current version).
+    columns:
+      - name: pmcid
+        tests: [unique, not_null]
+      - name: title
+        tests: [not_null]
+      - name: license_code
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['CC BY', 'CC0']
+
   - name: label_statement
     columns:
       - name: statement_id

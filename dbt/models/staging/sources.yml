@@ -12,3 +12,8 @@ sources:
             tests: [unique, not_null]
           - name: payload
             description: The label JSON exactly as the DSLD API returned it. Contains `contacts` (personal data), which no model may select.
+      - name: pmc_article
+        description: One row per distinct version of a CC BY / CC0 PMC article (metadata + JATS XML).
+        columns:
+          - name: raw_id
+            tests: [unique, not_null]

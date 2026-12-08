@@ -119,6 +119,34 @@ The same product is often captured by NIH several times: a 300 g tub and a 1 kg 
 **Results** (638 labels): 285 products, 109 of them with 2 or more labels (462 labels). 279 products contain creatine. The comparison found 667 differences across 117 consecutive pairs.
 
 **Why every change starts as "detected", not "confirmed":** looking through them shows real noise. The largest "product" joins 39 labels, from a CoQ10 product to creatine, because the NIH links chain across a brand's product lines. Package-size siblings are sold at the same time, so differences between them may be printing variants rather than reformulations. A change only becomes visible as a change after a person confirms it. Measuring the precision of this detector on 30-50 confirmed pairs is a labelling task for later (queued for you).
+## Part 4: research articles, and deciding which ones count
+
+**Finding them.** PubMed Central (PMC) is the free full-text library of the US National Library of Medicine. Its search service (E-utilities) found **872** papers matching "creatine" and "supplement" plus an exercise, muscle or performance word, limited to the CC BY licence. CC BY lets us store and quote the text as long as we credit the source, which is why every article keeps its `citation` (ADR-003).
+
+**Downloading them.** For each paper, the PMC Cloud Service gives a small metadata file (licence, retraction flag, DOI) and the full text as **JATS XML**, a format that marks every part of a paper: title, abstract, sections, tables. Before storing, the job checks the licence again and skips retracted papers: 869 stored, 2 retracted and 1 non-open-licence paper skipped. The text sits in `raw.pmc_article` (37 MB) with a content hash, exactly like the labels.
+
+**Reading them.** dbt pulls title, abstract, article type, year, journal and keywords out of the XML with **XPath** (a way to point at parts of an XML document, like a file path: `/article/front/article-meta/title-group/article-title`) into `core.article`. 592 research articles, 203 reviews, 13 systematic reviews, 23 case reports and a few editorials and corrections.
+
+**Screening: which papers are really evidence?** The search is broad on purpose, so some papers only mention creatine as a blood marker (creatine kinase), or are about fish feed. Screening has two steps:
+
+1. **Rules** (code, `src/supsci/domain/screening.py`): drop corrections, editorials and letters, and papers where creatine only appears as a marker. Rules also put **tags** on what they keep: animal, in vitro, review, trial. Animal studies are *kept* (they become indirect evidence later), only labelled.
+2. **The local model** reads the title and abstract of everything else and answers in JSON: relevant or not, study type, and a one-line reason. It runs with half the model on the CPU so the laptop stays cool (ADR-025).
+
+A first try on 5 papers showed two mistakes: a study protocol with no results yet was kept, and a paper on *arginine* raising the body's own creatine was kept too. The prompt now says both are not relevant (screener version `screen-v2`). That is the screener's version of what you did with the answer key in M1: look at real mistakes, then fix the rule.
+
+**Results** (869 papers, about 2.5 hours at the laptop-safe setting):
+
+| Step | Papers |
+| --- | --- |
+| Dropped by rules: creatine only as a blood marker | 354 |
+| Dropped by rules: correction, editorial, letter | 7 |
+| Kept by the model | **354** |
+| Dropped by the model | 154 |
+
+So about 350 papers are about taking creatine, close to the plan's estimate of about 300. A look at the rule exclusions confirms they are what they should be: vitamin C, whey or mango studies that measure creatine kinase as a muscle-damage marker.
+
+**One honest weakness:** the model's *study type* label is not reliable. It called 94 research articles "reviews". So we use only its relevant / not relevant decision. Study design will come from the article type in the XML and the rule tags (176 kept papers mention randomisation or placebo), and properly from the methods section in a later milestone.
+**Why you spot-check it.** We can't know whether the screener is good without a person checking a sample. The sheet `m2-screening-check.md` shows 20 papers it kept and 20 it dropped, chosen at random. Your verdicts tell us its error rate.
 ## Warm-up questions
 
 1. Why do we keep `raw` exactly as the source sent it, even though it's messy?

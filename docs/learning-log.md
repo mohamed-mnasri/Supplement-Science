@@ -18,6 +18,7 @@ One line per thing Mohamed writes or explains, and per quiz gap found. Queued it
 | M2 | Review `dbt/seeds/units.csv` against `eval/data/unit_check_m2.csv`, then write `to_mg(amount, unit)` in `src/supsci/domain/units.py` with a test | Review + write code | same |
 | M2 | Write one dbt test, e.g. creatine per serving between 100 mg and 25 g (see `dbt/models/core/schema.yml`) | Write code | same |
 | M2 | Decide the chunk size after looking at real chunks | Decide | same |
+| M2 | Spot-check 40 screening decisions (20 kept, 20 dropped): write ok or wrong for each | Review | [sheet](learning/m2-screening-check.md) |
 | M2 | Confirm or reject 30-50 detected formula changes (`core.formulation_change`), so we can measure the detector's precision | Review | same |
 
 ## Done
