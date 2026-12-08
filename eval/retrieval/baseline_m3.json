@@ -1,0 +1,21 @@
+{
+  "queries": 12,
+  "k": 10,
+  "modes": {
+    "fulltext": {
+      "precision_at_10": 0.233,
+      "ndcg_at_10": 0.479,
+      "pooled_recall": 0.262
+    },
+    "dense": {
+      "precision_at_10": 0.6,
+      "ndcg_at_10": 0.765,
+      "pooled_recall": 0.634
+    },
+    "hybrid": {
+      "precision_at_10": 0.558,
+      "ndcg_at_10": 0.801,
+      "pooled_recall": 0.675
+    }
+  }
+}

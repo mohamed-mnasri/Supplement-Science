@@ -178,3 +178,15 @@ A detected change counts as correct if both labels are versions of the same prod
 | v2: same brand and product name only; skip differences under 2% and serving sizes in a different unit | 176 | `eval/data/formulation_sample_m2_after.csv` (seed 11) | 28 | 0.70 (0.55-0.82) |
 
 v1's main error was cross-product pairs (27 of 40): NIH links chain a brand's product lines together, so a creatine was compared with a multivitamin. In v2 every remaining error (12 of 40) is a renamed line ("Vitamin D3" became "Vitamin D", a blend renamed) reported as one ingredient removed and another added. Matching renamed lines is the next improvement; until then every change stays `detected` and needs confirmation before it is shown.
+
+### M3 retrieval baseline (2026-12-08)
+
+12 creatine questions (`eval/retrieval/baseline_m3.py`), top 10 passages per mode. Relevance judged by hand at article level: an article counts if it studies the question with creatine (reviews included). 208 pooled query-article pairs, 74 relevant (`eval/retrieval/pool_m3.csv`). Precision@10 counts passages from relevant articles; pooled recall counts relevant articles found out of all relevant articles any mode found.
+
+| Mode | Precision@10 | nDCG@10 | Pooled recall |
+| --- | --- | --- | --- |
+| Full-text only (English stemming, words OR-ed, `ts_rank_cd`) | 0.233 | 0.479 | 0.262 |
+| Dense only (BGE-M3, exact cosine) | 0.600 | 0.765 | 0.634 |
+| Hybrid (RRF, k = 60, 50 candidates each) | 0.558 | **0.801** | **0.675** |
+
+Hybrid ranks the relevant articles highest and finds the most of them; dense alone is slightly more precise. Full-text is weak on claim sentences: every passage contains "creatine", and `ts_rank_cd` favours passages that repeat common words, so broad reviews (one on exertional rhabdomyolysis came up for 9 of 12 questions) crowd out specific ones. 12 questions and article-level labels give wide uncertainty; passage-level labels on dev and frozen sets come in M4.
