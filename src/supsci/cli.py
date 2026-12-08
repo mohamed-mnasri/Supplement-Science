@@ -56,6 +56,22 @@ def bench(
         typer.echo(json.dumps(s))
 
 
+@app.command("ingest-labels")
+def ingest_labels(
+    query: str = typer.Option("creatine", help="DSLD search term."),
+    limit: int = typer.Option(500, help="Maximum labels (best search matches first)."),
+    resume: bool = typer.Option(False, help="Continue the latest unfinished run."),
+) -> None:
+    """Copy DSLD labels into raw.dsld_label (idempotent: unchanged labels add no rows)."""
+    from supsci.jobs.ingest_labels import run_ingest_labels
+
+    engine = create_engine(get_settings().database_url)
+    stats = run_ingest_labels(
+        engine, query, limit, resume=resume, progress=lambda m: typer.echo(m, err=True)
+    )
+    typer.echo(json.dumps(stats))
+
+
 @app.command()
 def doctor() -> None:
     """Check that the database is reachable and pgvector is installed."""
