@@ -116,6 +116,21 @@ def screen_articles(
 
 
 @app.command()
+def enrich(
+    max_words: int = typer.Option(300, help="Longest chunk, in words."),
+    overlap: int = typer.Option(50, help="Words repeated between neighbouring chunks."),
+) -> None:
+    """Chunk the relevant articles and embed the chunks with BGE-M3 (resumable)."""
+    from supsci.jobs.enrich import run_enrich
+
+    engine = create_engine(get_settings().database_url)
+    stats = run_enrich(
+        engine, max_words=max_words, overlap=overlap, progress=lambda m: typer.echo(m, err=True)
+    )
+    typer.echo(json.dumps(stats))
+
+
+@app.command()
 def doctor() -> None:
     """Check that the database is reachable and pgvector is installed."""
     engine = create_engine(get_settings().database_url)
