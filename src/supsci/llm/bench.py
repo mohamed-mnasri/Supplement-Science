@@ -19,7 +19,7 @@ from supsci.llm.ollama import chat
 from supsci.llm.postprocess import clean_claim
 from supsci.llm.schema import SCHEMA_VERSION, StructuredClaim
 
-DEFAULT_PROMPT = "extract-claim-v3"
+DEFAULT_PROMPT = "extract-claim-v4"
 
 # v0 did not list the allowed outcome values in the prompt, only in the JSON schema, and the
 # models mapped "strength" to "other" or "absorption" (results in eval/results/m1/prompt-v0).
@@ -113,15 +113,38 @@ Answer: {"ingredients": null, "form": null, "dose_amount": null, "dose_unit": nu
 {"outcome": "recovery", "measure": null, "direction": null}], "comparator": null,
 "effect_size": null, "study_cited": false}"""
 
+# v4 (schema claim-v2): adds `frequency` and the measure rule Mohamed's review settled on.
+SYSTEM_PROMPT_V4 = SYSTEM_PROMPT.replace(
+    "- duration_weeks:",
+    '- frequency: how often it is taken, as a short phrase: "daily" (also for "per day",\n'
+    '  "every day", "daily regimen"), "twice daily", "per serving". null if not stated.\n'
+    "- duration_weeks:",
+)
+EXAMPLES_V4 = (
+    EXAMPLES_V3.replace('"dose_unit": "scoop", ', '"dose_unit": "scoop", "frequency": null, ')
+    .replace('"dose_unit": "mg", ', '"dose_unit": "mg", "frequency": "per serving", ')
+    .replace('"dose_unit": null,\n', '"dose_unit": null, "frequency": null,\n')
+    .replace(
+        "use null).\n",
+        'use null). Use the shortest phrase that names it: "reps", not "reps during lifting";\n'
+        '  "bench press", not "bench press strength".\n',
+    )
+)
+
 PROMPTS = {
     "extract-claim-v2": SYSTEM_PROMPT,
     "extract-claim-v3": SYSTEM_PROMPT.replace("Answer with JSON only.", "Answer with JSON only.\n")
     + EXAMPLES_V3,
+    "extract-claim-v4": SYSTEM_PROMPT_V4.replace(
+        "Answer with JSON only.", "Answer with JSON only.\n"
+    )
+    + EXAMPLES_V4,
 }
 
-TEXT_FIELDS = ("form", "population", "comparator", "effect_size")
-EXACT_FIELDS = ("dose_unit", "study_cited")
-NUMBER_FIELDS = ("dose_amount", "duration_weeks")
+TEXT_FIELDS = ("form", "frequency", "population", "comparator", "effect_size")
+EXACT_FIELDS = ("study_cited",)
+NUMBER_FIELDS = ("duration_weeks",)
+MASS_TO_MG = {"mg": 1.0, "g": 1000.0, "mcg": 0.001}
 
 
 @dataclass
@@ -191,13 +214,28 @@ def _measure_counts(pred: list[dict[str, Any]], gold: list[dict[str, Any]]) -> C
     return c
 
 
+def _dose_counts(pred: dict[str, Any], gold: dict[str, Any]) -> tuple[Counts, Counts]:
+    """Score dose amount and unit. Mass units are converted to mg first, so 5 g == 5000 mg."""
+    pa, pu, ga, gu = (
+        pred.get("dose_amount"),
+        pred.get("dose_unit"),
+        gold.get("dose_amount"),
+        gold.get("dose_unit"),
+    )
+    if pu in MASS_TO_MG and gu in MASS_TO_MG and pa is not None and ga is not None:
+        same = abs(pa * MASS_TO_MG[pu] - ga * MASS_TO_MG[gu]) < 1e-6
+        return _compare(pa, ga, same), _compare(pu, gu, same or pu == gu)
+    amount_same = pa is not None and ga is not None and abs(pa - ga) < 1e-6
+    return _compare(pa, ga, amount_same), _compare(pu, gu, pu == gu)
+
+
 def score_fields(pred: dict[str, Any], gold: dict[str, Any]) -> dict[str, Counts]:
     """Compare one model answer with the gold answer, field by field.
 
     A value where gold is null counts as invented (false positive); null where gold has a
     value counts as missed (false negative). Effects are scored three ways: outcome categories,
-    outcome + direction pairs, and specific measures. Doses are compared as written: amount and
-    unit separately, so "5 g" vs "5000 mg" is currently counted as wrong (open question for M1).
+    outcome + direction pairs, and specific measures. Mass doses are compared in mg, so "5 g" and
+    "5000 mg" count as the same dose (decided 2026-12-08); serving units must match exactly.
     """
     out: dict[str, Counts] = {}
     for f in TEXT_FIELDS:
@@ -209,6 +247,7 @@ def score_fields(pred: dict[str, Any], gold: dict[str, Any]) -> dict[str, Counts
     for f in NUMBER_FIELDS:
         p, g = pred.get(f), gold.get(f)
         out[f] = _compare(p, g, p is not None and g is not None and abs(p - g) < 1e-6)
+    out["dose_amount"], out["dose_unit"] = _dose_counts(pred, gold)
     out["ingredients"] = _set_counts(
         {" ".join(sorted(_tokens(x))) for x in (pred.get("ingredients") or [])},
         {" ".join(sorted(_tokens(x))) for x in (gold.get("ingredients") or [])},

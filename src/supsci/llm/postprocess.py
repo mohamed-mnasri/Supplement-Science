@@ -40,6 +40,17 @@ def split_form(name: str) -> tuple[str, str | None]:
     return clean, None
 
 
+DAILY = {"per day", "a day", "every day", "each day", "once daily", "once a day", "day"}
+
+
+def normalise_frequency(value: str | None) -> str | None:
+    """'per day', 'every day' -> 'daily'; other phrases are kept, lowercased."""
+    if value is None:
+        return None
+    clean = value.strip().lower()
+    return "daily" if clean in DAILY else clean
+
+
 def clean_claim(claim: dict[str, Any]) -> dict[str, Any]:
     """Return a copy with ingredients reduced to base names and form filled from them."""
     out = dict(claim)
@@ -52,4 +63,6 @@ def clean_claim(claim: dict[str, Any]) -> dict[str, Any]:
         if form and not out.get("form"):
             out["form"] = form
     out["ingredients"] = bases or None
+    if "frequency" in out:
+        out["frequency"] = normalise_frequency(out["frequency"])
     return out

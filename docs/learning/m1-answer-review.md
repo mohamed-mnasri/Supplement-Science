@@ -1,5 +1,7 @@
 # M1 answer key review sheet
 
+**Done 2026-12-08.** Mohamed: all fine except m1-03 ("daily" missing, which led to the `frequency` field in claim-v2). This sheet shows the answers as they were before that change.
+
 The model's score is only as good as these answers. 26 of the 30 are still my drafts.
 For each one, read the claim, then check the answer against the rules below. Reply with the
 item number and what is wrong (for example "m1-08: population should be ..."), or "ok".

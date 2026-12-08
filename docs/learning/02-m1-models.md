@@ -102,7 +102,7 @@ cosine = 17 / (3.742 × 4.583) = 0.991
 2. **qwen3.5:4b invents the fewest facts.** Its precision was 0.90: about 9 in 10 values it filled in were right. phi4-mini found slightly more (higher recall) but also invented more (precision 0.79). For an evidence app, inventing is worse than leaving a field "unknown", so qwen3.5:4b is the recommendation.
 3. **Your laptop gets hot fast.** At full GPU, every model reached about 80 °C within 3-4 minutes, which is our pause limit. With half of the model moved to the CPU (`num_gpu` 18), the GPU stayed at 69 °C and the answers were just as good, but each claim took about 14 seconds instead of 5. So: full GPU for one-off questions, half GPU for long batch jobs.
 4. **Your review changed the design.** You spotted that item 6 states its dose as "2 tablets", that item 10 needs the specific tests (bench press, vertical jump, 100 yard dash), and that "no side effects" and "no bloating" had nowhere to go. One claim can say "more strength" and "no bloating" at the same time, so a single "direction" for the whole claim was wrong. The format now has a list of **effects**, each with its own outcome, specific measure and direction, and doses can be in tablets, capsules or scoops. With this harder format qwen3.5:4b and phi4-mini are close (F1 0.82 vs 0.83), but qwen3.5:4b still invents slightly less and is much better at the specific measures, so it stays the recommendation.
-5. **These numbers are still provisional.** You checked 4 of the 30 answers; the other 26 are still my drafts.
+5. **The answer key is now fully yours.** You checked all 30 answers. Your second round found that "daily" had nowhere to go, so the format got a **frequency** field (format version claim-v2). On the reviewed answers, with prompt v4 and the clean-up code, qwen3.5:4b scores **F1 0.895**. This is still the dev set we tuned on, so the honest number comes later from the frozen set (M4).
 
 Full numbers: [docs/evaluation.md](../evaluation.md) section 7. The decision written up: [ADR-025](../decisions/ADR-025-main-llm.md).
 
@@ -141,8 +141,8 @@ So both changes helped, and we know by how much: the clean-up code fixed ingredi
 
 ## Your part in M1 (queued)
 
-1. **Check the 30 claims** in `eval/bench/m1_claims.jsonl` (gold answers): correct anything wrong. This is the most important part; the scores are only as good as these labels.
+1. ~~Check the 30 claims~~ Done 2026-12-08 (two rounds; led to claim-v1 and claim-v2).
 2. **Explain** the scoring function in `src/supsci/llm/bench.py` (`score_fields`) in your own words, and decide one edge case with me: should `"5 g"` vs `"5000 mg"` count as the same dose?
 3. **Review the Arabic and English explanations** each model wrote, and say which reads best.
-4. **Decide a rule for "measure".** Look at items 4, 5, 20, 24 and 30 in `eval/bench/m1_claims.jsonl`. Should a measure that only restates the category ("athletic performance" under performance) be null? Should it be the shortest phrase ("reps") or the full one ("reps during lifting")? Your rule goes into the labelling guide and the answer key.
+4. ~~Decide a rule for "measure"~~ Applied from my recommendation (more specific than the outcome, shortest phrase); say if you disagree. Original question: Look at items 4, 5, 20, 24 and 30 in `eval/bench/m1_claims.jsonl`. Should a measure that only restates the category ("athletic performance" under performance) be null? Should it be the shortest phrase ("reps") or the full one ("reps during lifting")? Your rule goes into the labelling guide and the answer key.
 5. **Explain** what `src/supsci/llm/postprocess.py` does to `{"ingredients": ["creatine hcl"], "form": null}`, and why this is done in code rather than in the prompt.

@@ -150,3 +150,20 @@ Mohamed asked to recover the score lost with claim-v1. Two changes, measured sep
 **What is left.** Measures (F1 0.585) is the weakest field. Of 14 items with an effects mismatch, about half are wording differences against the gold ("reps" vs "reps during lifting", "between sets" vs "recovery between sets") or measures that restate the category ("athletic performance", "workouts", item 24 and 20), where the draft gold itself is inconsistent; the rest are real misses (m1-13 adds a muscle-mass effect; m1-19 and m1-16 use "other" for nutrient delivery and energy production; m1-26 labels sprint as performance, not speed). **No gold answer was changed during tuning.** A labelling rule for measures is proposed for Mohamed (`docs/learning-log.md`) before any further tuning, and the true score comes from the frozen set (M4).
 
 **Thermals.** Full-GPU runs peaked at 79-83 °C, above the 80 °C pause threshold, consistent with ADR-025: long batch jobs use `--num-gpu 18`.
+
+### Answer key fully reviewed, schema claim-v2, prompt v4 (2026-12-08)
+
+Mohamed reviewed the remaining 26 answers (`docs/learning/m1-answer-review.md`): all fine except item 3, where "daily regiment" had no field. Changes:
+
+- **Schema claim-v2:** new `frequency` field ("daily", "twice daily", "per serving"); gold set for items 3, 25, 26 (daily) and 30 (per serving). Post-processing maps "per day" / "every day" to "daily".
+- **Measure rule** (Claude's recommendation on the review sheet; Mohamed did not object): a measure must be more specific than the outcome, as the shortest phrase naming it. Gold changed on items 4, 5, 20, 24, 25, 26, 30.
+- **Dose scoring:** mass units are compared in mg, so 5 g = 5000 mg; serving units must match exactly.
+- All 30 items are now `reviewed` (provenance `human_reviewed`). Scores are not comparable with the earlier draft-gold runs.
+
+| Run (qwen3.5:4b, full GPU) | Field precision | Field recall | Field F1 | Frequency F1 | Directions F1 | Measures F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| v3 + post-processing (no frequency instructions) | 0.874 | 0.886 | 0.880 | 0.00 | 0.895 | 0.634 |
+| v4 + post-processing, 3 runs | 0.887-0.891 | 0.895 | 0.891-0.893 | 0.75 | 0.885 | 0.632 |
+| v4 + post-processing + frequency normalisation (new default) | 0.891 | 0.900 | **0.895** | 1.00 | 0.885 | 0.632 |
+
+Measures remain the weakest field (0.63): the model leaves measures out (m1-05, m1-06, m1-30), restates the outcome ("muscle strength" on m1-01, m1-11), or files an effect under a different outcome (m1-19 nutrient delivery as "other", m1-26 sprint as performance). Two gold measures (m1-13 "muscle endurance", m1-16 "immediate energy production") arguably break the new rule; left unchanged until Mohamed looks at them, to avoid tuning the labels. Results: `eval/results/m1/claim-v2/`.

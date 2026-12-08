@@ -1,18 +1,21 @@
 """The structured claim: the fields a marketing claim is compiled into (Feature 1).
 
-Version 1. Every field may be null, meaning "the claim does not say".
+Version 2. Every field may be null, meaning "the claim does not say".
 
 v0 -> v1 (after Mohamed's answer-key review, 2026-12-07): one claim can make several effects with
 different directions ("more strength, no side effects"), so outcomes and direction moved into a
 list of effects, each with its own specific measure ("bench press"); doses can be stated in
 servings ("2 tablets").
+
+v1 -> v2 (Mohamed's review of the other 26 answers, 2026-12-08): "your daily regiment" had nowhere
+to go, so how often it is taken got its own field, `frequency`.
 """
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "claim-v1"
+SCHEMA_VERSION = "claim-v2"
 
 Outcome = Literal[
     "strength",
@@ -51,6 +54,9 @@ class StructuredClaim(BaseModel):
     form: str | None = Field(description="Chemical or branded form, e.g. 'creatine monohydrate'.")
     dose_amount: float | None = Field(description="Amount per serving or per day as a number.")
     dose_unit: DoseUnit | None
+    frequency: str | None = Field(
+        description="How often it is taken, e.g. 'daily', 'twice daily', 'per serving'."
+    )
     duration_weeks: float | None = Field(description="How long it was taken, in weeks.")
     population: str | None = Field(description="Who it applies to, e.g. 'older adults'.")
     effects: list[Effect] = Field(description="Each effect claimed; empty list if none.")

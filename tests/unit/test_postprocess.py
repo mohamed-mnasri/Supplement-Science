@@ -24,3 +24,10 @@ def test_clean_claim_dedupes_and_turns_empty_into_null() -> None:
         "form": "creatine hcl",
     }
     assert clean_claim({"ingredients": [], "form": None})["ingredients"] is None
+
+
+def test_frequency_synonyms_become_daily() -> None:
+    assert clean_claim({"ingredients": None, "frequency": "Per day"})["frequency"] == "daily"
+    assert (
+        clean_claim({"ingredients": None, "frequency": "per serving"})["frequency"] == "per serving"
+    )
