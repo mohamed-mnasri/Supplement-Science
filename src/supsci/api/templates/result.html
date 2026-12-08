@@ -1,0 +1,38 @@
+<div class="card">
+  <p class="small">Claim</p>
+  <p><strong>{{ a.claim_text }}</strong></p>
+  <p class="verdict {{ css }}">{{ a.verdict }}</p>
+  <p>{{ a.explanation }}</p>
+  {% for issue in a.issues %}<p class="warn">Applies only partly: {{ issue }}.</p>{% endfor %}
+  <p class="small">
+    Rule {{ a.rule }}: {{ a.reason }}. Human studies: {{ a.supporting }} support,
+    {{ a.contradicting }} contradict{% if a.indirect %}; animal or lab studies: {{ a.indirect }}
+    (not counted){% endif %}.
+    {% if not a.explanation_checked %}The written explanation failed the number check, so a
+    plain summary is shown.{% endif %}
+  </p>
+  {% if a.label %}
+  <p class="small">Checked against label: {{ a.label.brand_name }} {{ a.label.full_name }},
+    DSLD {{ a.label.dsld_id }}, version captured by NIH on {{ a.label.entry_date }}
+    {% if a.label.creatine_mg %}({{ '%g' % a.label.creatine_mg }} mg creatine per serving){% endif %}.</p>
+  {% endif %}
+</div>
+
+{% set cited = a.passages | selectattr('stance', 'in', ['supports', 'contradicts']) | list %}
+{% if cited %}
+<div class="card">
+  <p class="small">Sources ({{ cited | length }} passages, quotes checked word for word)</p>
+  <ul class="plain">
+  {% for p in cited %}
+    <li>
+      <span class="{{ 'good' if p.stance == 'supports' else 'bad' }}">{{ p.stance }}</span>
+      {% if not p.human %}<span class="small">(animal or lab study)</span>{% endif %}
+      <a href="https://pmc.ncbi.nlm.nih.gov/articles/{{ p.pmcid }}/" target="_blank"
+         rel="noopener">{{ p.title | safe }}</a> <span class="small">({{ p.year }}),
+         {{ p.section }}</span>
+      <blockquote>{{ p.quote }}</blockquote>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}

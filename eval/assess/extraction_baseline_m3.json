@@ -1,0 +1,24 @@
+{
+  "items": 30,
+  "rule_based": {
+    "field_precision": 0.726,
+    "field_recall": 0.63,
+    "field_f1": 0.675,
+    "per_field_f1": {
+      "comparator": 0.545,
+      "dose_amount": 0.667,
+      "dose_unit": 0.833,
+      "duration_weeks": 0.0,
+      "effect_directions": 0.627,
+      "effect_size": 0.0,
+      "form": 0.08,
+      "frequency": 0.857,
+      "ingredients": 0.927,
+      "measures": 0.0,
+      "outcomes": 0.804,
+      "population": 0.0,
+      "study_cited": 1.0
+    }
+  },
+  "llm_reference": "eval/results/m1/claim-v2 (qwen3.5:4b, prompt v4 + post-processing): field F1 0.895"
+}
