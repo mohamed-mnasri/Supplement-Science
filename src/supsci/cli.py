@@ -131,6 +131,26 @@ def enrich(
 
 
 @app.command()
+def search(
+    query: str = typer.Argument(..., help="A claim or question, in any language."),
+    k: int = typer.Option(5, help="How many passages to show."),
+    mode: str = typer.Option("hybrid", help="hybrid, fulltext or dense."),
+    human_only: bool = typer.Option(False, help="Leave out animal and in vitro studies."),
+) -> None:
+    """Find the research passages closest to a claim (hybrid search, ADR-017)."""
+    from supsci.retrieval.search import search as run_search
+
+    engine = create_engine(get_settings().database_url)
+    with engine.connect() as conn:
+        hits = run_search(conn, query, k=k, mode=mode, human_only=human_only)
+    for i, h in enumerate(hits, start=1):
+        ranks = ", ".join(f"{name} #{rank}" for name, rank in h.ranks.items())
+        typer.echo(f"{i}. {h.pmcid} ({h.pub_year}) {h.title}")
+        typer.echo(f"   {h.section_path} [{ranks}]")
+        typer.echo(f"   {h.text[:300]}...\n")
+
+
+@app.command()
 def doctor() -> None:
     """Check that the database is reachable and pgvector is installed."""
     engine = create_engine(get_settings().database_url)
