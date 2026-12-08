@@ -40,8 +40,11 @@ class DsldClient:
                     return
             start += len(hits)
 
-    def get_label(self, dsld_id: int) -> dict[str, Any]:
+    def get_label(self, dsld_id: int) -> dict[str, Any] | None:
+        """The label JSON, or None when DSLD no longer serves it (the API answers [])."""
         label = self.http.get_json(f"/label/{dsld_id}")
+        if label == []:
+            return None
         if not isinstance(label, dict) or "id" not in label:
             raise ValueError(f"label {dsld_id}: unexpected response shape")
         return label  # type: ignore[return-value]

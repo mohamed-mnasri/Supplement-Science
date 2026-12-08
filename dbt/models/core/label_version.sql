@@ -8,6 +8,9 @@ with first_serving as (
 select
     v.raw_id as label_version_id,
     v.dsld_id,
+    g.product_id,
+    seq.inferred_sequence,
+    seq.sequence_basis,
     v.content_hash,
     v.is_current,
     v.full_name,
@@ -28,3 +31,5 @@ select
 from {{ ref('stg_dsld__label_versions') }} as v
 left join first_serving as s on s.raw_id = v.raw_id
 left join {{ ref('serving_units') }} as su on su.unit_raw = s.unit_raw
+left join {{ ref('int_product_groups') }} as g on g.dsld_id = v.dsld_id
+left join {{ ref('int_label_sequence') }} as seq on seq.dsld_id = v.dsld_id

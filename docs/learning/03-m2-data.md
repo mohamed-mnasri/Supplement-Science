@@ -107,6 +107,18 @@ Run it yourself: `uv run supsci dbt build`. It takes about 4 seconds and should 
 **Checking the conversion (M2 acceptance):** `eval/data/check_units.py` picks 100 random ingredient lines and recomputes each amount straight from the raw JSON in Python, separately from the dbt SQL. Result: **0 disagreements in 100** (71 converted to mg, 29 correctly left empty: hidden blends, calories, "less than" amounts). The sheet is `eval/data/unit_check_m2.csv` if you want to look through it yourself.
 
 Two things the first build caught, fixed in the seeds: a unit written as the word "None" (with amount 0, which really means not provided), and creatine forms I hadn't listed (citrate, phosphate, malate, and "Magna Power" with a space). This is why seeds live in plain CSV files: fixing a mapping is a one-line change, and dbt rebuilds everything in seconds.
+## Part 3: products and formula changes
+
+The same product is often captured by NIH several times: a 300 g tub and a 1 kg tub, an old and a new label design. NIH links these labels ("Package size difference, same product", "Image difference, same product"). We use the links to build **products** and to look for **formula changes** over time (Feature 9, architecture 4.3).
+
+- **Fetching the other versions first.** Our 500 labels pointed to 168 linked labels we didn't have, so `supsci ingest-labels --with-linked` fetched them too (three rounds, since new labels link to further ones). 30 of the links lead to labels NIH no longer serves: the API answers with an empty list, which we record as `not_found` rather than an error.
+- **Grouping = connected components.** Think of labels as dots and same-product links as lines between them. Every set of dots joined by lines, directly or through others, is one product. In SQL this is a *recursive* query: start from each label, keep following links until nothing new is reached (`dbt/models/intermediate/int_product_groups.sql`). Flavour links are not used: a new flavour changes sweeteners by design, so it is a related product, not a new version.
+- **Ordering = inferred.** Version codes on these labels are too messy to trust ("Not Present", "REV 2012", "ITEM: 10216.796 ..."), so for all 285 products the order falls back to the date NIH captured each label. That is when NIH saw it, not when the company changed it, so the app must say "label captured by NIH on [date]", never "reformulated on [date]".
+- **Change detection.** Each label is compared with the previous one in its product: ingredients added or removed, amounts changed, forms changed, serving size changed. Creatine lines are compared by ingredient and form, so "Creapure" and "Creatine Monohydrate" count as the same thing.
+
+**Results** (638 labels): 285 products, 109 of them with 2 or more labels (462 labels). 279 products contain creatine. The comparison found 667 differences across 117 consecutive pairs.
+
+**Why every change starts as "detected", not "confirmed":** looking through them shows real noise. The largest "product" joins 39 labels, from a CoQ10 product to creatine, because the NIH links chain across a brand's product lines. Package-size siblings are sold at the same time, so differences between them may be printing variants rather than reformulations. A change only becomes visible as a change after a person confirms it. Measuring the precision of this detector on 30-50 confirmed pairs is a labelling task for later (queued for you).
 ## Warm-up questions
 
 1. Why do we keep `raw` exactly as the source sent it, even though it's messy?
