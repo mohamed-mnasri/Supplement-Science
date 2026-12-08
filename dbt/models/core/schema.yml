@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: label_version
+    description: One immutable row per stored DSLD label version.
+    columns:
+      - name: label_version_id
+        tests: [unique, not_null]
+      - name: dsld_id
+        tests: [not_null]
+      - name: content_hash
+        tests: [not_null]
+      - name: serving_unit
+        tests:
+          - accepted_values:
+              arguments:
+                values: [gram, milligram, capsule, tablet, chew, scoop, teaspoon, tablespoon, millilitre]
+    tests:
+      - one_current_version_per_label
+
+  - name: label_ingredient
+    description: Ingredient lines per label version, amounts converted to mg where possible.
+    columns:
+      - name: ingredient_row_id
+        tests: [unique, not_null]
+      - name: label_version_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('label_version')
+                field: label_version_id
+      - name: unit_kind
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [mass, activity, energy, equivalent, not_provided, missing, unknown]
+      - name: amount_mg
+        tests:
+          - value_in_range:
+              arguments:
+                min_value: 0
+                max_value: 200000
+
+  - name: label_statement
+    columns:
+      - name: statement_id
+        tests: [unique, not_null]
+      - name: label_version_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('label_version')
+                field: label_version_id
+
+seeds:
+  - name: units
+    columns:
+      - name: unit_raw
+        tests: [unique, not_null]
+  - name: serving_units
+    columns:
+      - name: unit_raw
+        tests: [unique, not_null]
+  - name: ingredient_synonyms
+    columns:
+      - name: ingredient_group
+        tests: [unique, not_null]
