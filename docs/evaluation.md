@@ -167,3 +167,14 @@ The remaining 26 answers were reviewed by hand: all fine except item 3, where "d
 | v4 + post-processing + frequency normalisation (new default) | 0.891 | 0.900 | **0.895** | 1.00 | 0.885 | 0.632 |
 
 Measures remain the weakest field (0.63): the model leaves measures out (m1-05, m1-06, m1-30), restates the outcome ("muscle strength" on m1-01, m1-11), or files an effect under a different outcome (m1-19 nutrient delivery as "other", m1-26 sprint as performance). Two gold measures (m1-13 "muscle endurance", m1-16 "immediate energy production") arguably break the new rule; left unchanged for now, to avoid tuning the labels. Results: `eval/results/m1/claim-v2/`.
+
+### M2 formula-change detector precision (2026-12-08)
+
+A detected change counts as correct if both labels are versions of the same product and the difference is a real change in the label (not a renamed line, rounding or a dropped zero row). Samples of 40 changes, stratified by type (12 added, 12 removed, 10 amount, 6 serving), judged by hand with both labels' brand, name, capture date and NIH link in view.
+
+| Detector | Changes detected | Sample | Correct | Precision (95% Wilson) |
+| --- | --- | --- | --- | --- |
+| v1: consecutive labels of an NIH-linked product | 667 | `eval/data/formulation_sample_m2.csv` (seed 7) | 7 | 0.18 (0.09-0.32) |
+| v2: same brand and product name only; skip differences under 2% and serving sizes in a different unit | 176 | `eval/data/formulation_sample_m2_after.csv` (seed 11) | 28 | 0.70 (0.55-0.82) |
+
+v1's main error was cross-product pairs (27 of 40): NIH links chain a brand's product lines together, so a creatine was compared with a multivitamin. In v2 every remaining error (12 of 40) is a renamed line ("Vitamin D3" became "Vitamin D", a blend renamed) reported as one ingredient removed and another added. Matching renamed lines is the next improvement; until then every change stays `detected` and needs confirmation before it is shown.

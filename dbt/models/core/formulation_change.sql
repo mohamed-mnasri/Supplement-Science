@@ -3,14 +3,40 @@
 -- the UI says "label captured by NIH on [date]", never "reformulated on [date]".
 -- Package-size siblings are sold at the same time, so differences between them may be variants
 -- rather than reformulations; that is one reason confirmation is required.
-with pairs as (
+--
+-- Only labels with the same brand and product name are compared (punctuation and case
+-- ignored). NIH links chain across a brand's product lines (a creatine joined to a
+-- multivitamin), and a 40-change review on 2026-12-08 found 27 such cross-product pairs.
+-- Differences under 2% (rounding between package sizes) and serving sizes written in a
+-- different unit ("5 g" vs "1.5 teaspoons") are not reported.
+with named as (
+    select
+        s.product_id,
+        s.dsld_id,
+        s.inferred_sequence,
+        lower(regexp_replace(lower(coalesce(v.brand_name, '') || v.full_name), '[^a-z0-9]+', '', 'g'))
+            as name_key
+    from {{ ref('int_label_sequence') }} as s
+    inner join {{ ref('label_version') }} as v on v.dsld_id = s.dsld_id and v.is_current
+),
+
+ordered as (
+    select
+        *,
+        row_number() over (partition by product_id, name_key order by inferred_sequence) as name_seq
+    from named
+),
+
+pairs as (
     select
         s.product_id,
         prev.dsld_id as from_dsld_id,
         s.dsld_id as to_dsld_id
-    from {{ ref('int_label_sequence') }} as s
-    inner join {{ ref('int_label_sequence') }} as prev
-        on prev.product_id = s.product_id and prev.inferred_sequence = s.inferred_sequence - 1
+    from ordered as s
+    inner join ordered as prev
+        on prev.product_id = s.product_id
+       and prev.name_key = s.name_key
+       and prev.name_seq = s.name_seq - 1
 ),
 
 ingredients as (
@@ -67,7 +93,9 @@ ingredient_changes as (
     where x.old_key is null
        or x.new_key is null
        or x.old_form is distinct from x.new_form
-       or x.old_mg is distinct from x.new_mg
+       or (x.old_mg is distinct from x.new_mg
+           and (x.old_mg is null or x.new_mg is null
+                or abs(x.new_mg - x.old_mg) > 0.02 * greatest(abs(x.old_mg), abs(x.new_mg))))
 ),
 serving_changes as (
     select
@@ -81,8 +109,9 @@ serving_changes as (
     from pairs as p
     inner join {{ ref('label_version') }} as a on a.dsld_id = p.from_dsld_id and a.is_current
     inner join {{ ref('label_version') }} as b on b.dsld_id = p.to_dsld_id and b.is_current
-    where a.serving_quantity is distinct from b.serving_quantity
-       or a.serving_unit is distinct from b.serving_unit
+    where a.serving_unit = b.serving_unit
+      and abs(b.serving_quantity - a.serving_quantity)
+          > 0.02 * greatest(a.serving_quantity, b.serving_quantity)
 )
 
 select
