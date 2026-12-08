@@ -14,6 +14,10 @@ One line per thing Mohamed writes or explains, and per quiz gap found. Queued it
 | M1 | Answer the 4 warm-up questions in the M1 lesson | Quiz | same |
 | M1 | Explain what `src/supsci/llm/postprocess.py` does and why it is code, not prompt | Explain | same |
 | M1 | Look at the measures of m1-13 ("muscle endurance") and m1-16 ("immediate energy production"): keep, or null under the new rule? | Review | `eval/bench/m1_claims.jsonl` |
+| M2 | Answer the 4 warm-up questions in the M2 lesson (raw layer, content hash, SKIP LOCKED, jitter) | Quiz | [lesson](learning/03-m2-data.md#warm-up-questions) |
+| M2 | Write the unit conversion table and function for label amounts (mg, g, mcg to mg; IU stays unknown), after seeing real amounts | Write code | same |
+| M2 | Write one dbt test | Write code | same |
+| M2 | Decide the chunk size after looking at real chunks | Decide | same |
 
 ## Done
 

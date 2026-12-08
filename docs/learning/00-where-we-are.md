@@ -222,6 +222,7 @@ Updated at the end of every milestone. Each milestone has its own lesson in this
 | Phases 0-5 | Goals, real-data check, design, laptop setup, the build plan | This guide |
 | M0 Skeleton | An empty but working project: Python package with a `supsci` command, a database container on port 55432 with pgvector switched on, the first migration, a dbt connection, tests, and automatic checks on GitHub | [01-m0-skeleton.md](01-m0-skeleton.md) |
 | M1 Model benchmark | Three local AI models tested on 30 real creatine claims. qwen3.5:4b invents the fewest facts; the laptop GPU hits 80 °C in minutes at full speed, so long jobs run half on the CPU. Then a clearer prompt plus a small clean-up step raised the score from 0.79 to 0.89, measured one change at a time | [02-m1-models.md](02-m1-models.md) |
+| M2 Creatine data (in progress) | Part 1: a polite client for the NIH label database (waits between requests, retries with growing pauses), a `raw` table that stores each label exactly as sent with a fingerprint (content hash), and job tables so a crashed run resumes where it stopped. Running the import twice adds nothing the second time | [03-m2-data.md](03-m2-data.md) |
 
 ### How to see M0 working on your laptop
 
@@ -284,6 +285,13 @@ Every new term from every milestone lands here, in plain words. Grouped by topic
 | PostgreSQL | Our database |
 | pgvector | Add-on that lets PostgreSQL store embeddings and find the closest ones |
 | Schema | A folder inside the database grouping related tables (`raw`, `app`, `eval`, `staging`, `core`) |
+| Raw layer | Data stored exactly as the source sent it, never edited, so cleaning can be redone without downloading again |
+| Idempotent | Running it twice gives the same result as running it once: the second run adds nothing |
+| Content hash | A fingerprint of a record (SHA-256). Same content, same fingerprint; one changed character, a different one |
+| Throttling | Waiting between requests so we don't flood someone else's server |
+| Backoff and jitter | After a failure, wait longer before each retry (1 s, 2 s, 4 s...), plus a small random extra so retries don't all arrive together |
+| Work item / lease | One unit of a job's to-do list in the database / a time limit on a worker's claim, so a crashed worker's items come back |
+| SKIP LOCKED | A SQL option meaning: lock one free row for me and skip rows someone else has locked, so two workers never take the same item |
 | Migration | A numbered script that changes the database structure one step at a time; can move forward (upgrade) and back (downgrade) |
 | Alembic | The tool that runs our migrations for the tables the app writes to |
 | dbt | The tool that turns raw downloads into clean tables using SQL, and tests the data |
