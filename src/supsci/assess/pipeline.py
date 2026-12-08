@@ -59,6 +59,16 @@ class Assessment:
         return asdict(self)
 
 
+def _ingredient_key(name: str) -> str | None:
+    from supsci.ingredients import INGREDIENTS
+
+    name = name.lower()
+    for key, ing in INGREDIENTS.items():
+        if key in name or ing.name in name:
+            return key
+    return None
+
+
 def _as_float(value: object) -> float | None:
     return float(value) if isinstance(value, (int, float)) else None
 
@@ -127,7 +137,9 @@ def assess(
         support_q, counter_q = _queries(claim, claim_text, ingredients[0])
         seen: set[int] = set()
         for q in (support_q, counter_q):
-            for hit in search(conn, q, k=PER_QUERY + len(seen)):
+            for hit in search(
+                conn, q, k=PER_QUERY + len(seen), ingredient=_ingredient_key(ingredients[0])
+            ):
                 if hit.chunk_id in seen or len(passages) >= 2 * PER_QUERY:
                     continue
                 seen.add(hit.chunk_id)

@@ -22,9 +22,11 @@ TO_CHUNK = text(
     SELECT a.pmcid, a.content_hash, r.jats_xml
     FROM core.article AS a
     JOIN raw.pmc_article AS r ON r.raw_id = a.article_version_id
-    JOIN app.article_screening AS s
-      ON s.pmcid = a.pmcid AND s.content_hash = a.content_hash AND s.relevant
-    WHERE s.screener_version = :screener
+    WHERE EXISTS (
+          SELECT 1 FROM app.article_screening AS s
+          WHERE s.pmcid = a.pmcid AND s.content_hash = a.content_hash AND s.relevant
+            AND s.screener_version = :screener
+      )
       AND NOT EXISTS (
           SELECT 1 FROM app.chunk c
           WHERE c.pmcid = a.pmcid AND c.content_hash = a.content_hash

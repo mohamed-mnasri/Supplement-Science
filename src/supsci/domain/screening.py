@@ -1,12 +1,14 @@
 """Screening rules for research articles (architecture 5.1). Pure functions, no I/O.
 
-Rules only exclude on clear evidence (wrong article type, creatine only as a blood marker).
+Rules only exclude on clear evidence (wrong article type, the ingredient only as a lab marker).
 Animal and in-vitro studies are kept but tagged, so they can count as indirect evidence later.
 Everything a rule does not exclude goes to the LLM relevance check.
 """
 
 import re
 from dataclasses import dataclass, field
+
+from supsci.ingredients import get as get_ingredient
 
 EXCLUDED_TYPES = {
     "correction",
@@ -30,8 +32,6 @@ TAGS = {
     "trial": r"\b(randomi[sz]ed|placebo|double-blind|crossover|controlled trial)\b",
 }
 _TAG_RES = {k: re.compile(v, re.IGNORECASE) for k, v in TAGS.items()}
-_SUPPLEMENT = re.compile(r"creatine\s+(monohydrate\s+)?(supplement|loading|intake|ingestion)", re.I)
-_MARKER = re.compile(r"creatine\s+(kinase|phosphokinase)|serum creatinine|\bCK\b", re.I)
 
 
 @dataclass
@@ -41,13 +41,20 @@ class RuleResult:
     tags: list[str] = field(default_factory=lambda: list[str]())
 
 
-def screen_rules(title: str, abstract: str | None, article_type: str | None) -> RuleResult:
+def screen_rules(
+    title: str, abstract: str | None, article_type: str | None, ingredient: str = "creatine"
+) -> RuleResult:
+    ing = get_ingredient(ingredient)
     text = f"{title} {abstract or ''}"
     tags = sorted(k for k, rx in _TAG_RES.items() if rx.search(text))
     if (article_type or "").lower() in EXCLUDED_TYPES:
         return RuleResult("exclude", f"article type: {article_type}", tags)
     if not abstract:
         tags.append("no_abstract")
-    if _MARKER.search(text) and not _SUPPLEMENT.search(text):
-        return RuleResult("exclude", "creatine only as a blood marker (kinase/creatinine)", tags)
+    if (
+        ing.marker
+        and re.search(ing.marker, text, re.I)
+        and not (ing.supplement and re.search(ing.supplement, text, re.I))
+    ):
+        return RuleResult("exclude", f"{ing.name} only as a lab marker", tags)
     return RuleResult("llm_check", None, tags)
