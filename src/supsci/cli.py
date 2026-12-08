@@ -151,6 +151,41 @@ def search(
 
 
 @app.command()
+def assess(
+    claim: str = typer.Argument(..., help="The claim text, e.g. from a label."),
+    dsld_id: int | None = typer.Option(None, help="Check against this DSLD label."),
+    num_gpu: int = typer.Option(-1, help="GPU layers; -1 = all (interactive), 18 = batch."),
+    as_json: bool = typer.Option(False, "--json", help="Print the full result as JSON."),
+) -> None:
+    """Assess one claim end to end: verdict, rule trace, cited passages."""
+    from supsci.assess.pipeline import assess as run_assess
+
+    engine = create_engine(get_settings().database_url)
+    with engine.connect() as conn:
+        a = run_assess(conn, claim, dsld_id=dsld_id, num_gpu=None if num_gpu < 0 else num_gpu)
+    if as_json:
+        typer.echo(json.dumps(a.to_dict(), indent=2, default=str))
+        return
+    typer.echo(f"Verdict: {a.verdict}  (rule {a.rule}: {a.reason})")
+    typer.echo(
+        f"Human studies: {a.supporting} support, {a.contradicting} contradict; "
+        f"indirect: {a.indirect}"
+    )
+    for issue in a.issues:
+        typer.echo(f"Applicability: {issue}")
+    if a.label:
+        typer.echo(
+            f"Label: {a.label['brand_name']} {a.label['full_name']} "
+            f"(DSLD {a.label['dsld_id']}, captured {a.label['entry_date']})"
+        )
+    typer.echo(f"\n{a.explanation}\n")
+    for p in a.passages:
+        if p["stance"] in ("supports", "contradicts"):
+            typer.echo(f"[{p['stance']}] {p['pmcid']} ({p['year']}) {p['section']}")
+            typer.echo(f'   "{p["quote"]}"')
+
+
+@app.command()
 def doctor() -> None:
     """Check that the database is reachable and pgvector is installed."""
     engine = create_engine(get_settings().database_url)
