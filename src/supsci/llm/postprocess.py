@@ -1,4 +1,4 @@
-"""Deterministic clean-up of the model's structured claim (project rule: fixed rules belong in code, not prompts).
+"""Deterministic clean-up of the model's structured claim (fixed rules live in code).
 
 The model often writes the specific form into `ingredients` ("creatine hcl") and leaves `form`
 empty. Code can fix that reliably with a list of base substances, so the model does not have to.
