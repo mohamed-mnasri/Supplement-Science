@@ -59,6 +59,13 @@ class PoliteClient:
 
     def get_json(self, path: str, params: dict[str, Any] | None = None) -> Any:
         """GET and parse JSON. Retries temporary failures; raises after `max_attempts`."""
+        return self._get(path, params).json()
+
+    def get_text(self, path: str, params: dict[str, Any] | None = None) -> str:
+        """GET and return the body as text, with the same retry rules."""
+        return self._get(path, params).text
+
+    def _get(self, path: str, params: dict[str, Any] | None) -> httpx.Response:
         for attempt in range(1, self.max_attempts + 1):
             self._wait_turn()
             self.requests_made += 1
@@ -67,7 +74,7 @@ class PoliteClient:
                 if resp.status_code not in RETRY_STATUS:
                     resp.raise_for_status()
                     self._speed_back_up()
-                    return resp.json()
+                    return resp
                 error: Exception = httpx.HTTPStatusError(
                     f"status {resp.status_code}", request=resp.request, response=resp
                 )
