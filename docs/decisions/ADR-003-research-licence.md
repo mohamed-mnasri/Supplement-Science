@@ -1,6 +1,6 @@
 # ADR-003: Licence policy for scientific full text
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-03)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** None
 
 ## Context

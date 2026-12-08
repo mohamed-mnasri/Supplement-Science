@@ -33,3 +33,13 @@ logs/
 # Coverage
 .coverage
 htmlcov/
+
+# Personal notes and assistant configuration: kept on the laptop, not part of the showcase
+CLAUDE.md
+.claude/
+docs/learning/
+docs/learning-log.md
+docs/status.md
+docs/plan.md
+docs/environment.md
+docs/tooling.md

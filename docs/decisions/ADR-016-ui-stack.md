@@ -1,6 +1,6 @@
 # ADR-016: Server-rendered UI with FastAPI templates and HTMX
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-011
 
 ## Problem
@@ -23,7 +23,7 @@ Less interactive polish than a React app; in return no JavaScript build chain, a
 
 ## How it will be evaluated
 
-Arabic RTL rendering review by Mohamed; UI latency as part of API P95.
+Arabic RTL rendering reviewed by a native reader; UI latency as part of API P95.
 
 ## How to explain it in an interview
 

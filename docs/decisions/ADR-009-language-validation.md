@@ -1,11 +1,11 @@
 # ADR-009: Validation of French and Japanese
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-09)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** Evaluation framework (Phase 5)
 
 ## Context
 
-Mohamed can judge English and Arabic. Nobody is available to review French or Japanese, and AI labels must not be treated as ground truth.
+The author can judge English and Arabic. Nobody is available to review French or Japanese, and AI labels must not be treated as ground truth.
 
 ## Options considered
 

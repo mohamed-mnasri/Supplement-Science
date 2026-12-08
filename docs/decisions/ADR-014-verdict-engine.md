@@ -1,6 +1,6 @@
 # ADR-014: Deterministic verdict rules; the LLM extracts, classifies and explains
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-001, ADR-010
 
 ## Problem

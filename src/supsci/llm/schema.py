@@ -2,12 +2,12 @@
 
 Version 2. Every field may be null, meaning "the claim does not say".
 
-v0 -> v1 (after Mohamed's answer-key review, 2026-12-07): one claim can make several effects with
+v0 -> v1 (after the answer-key review, 2026-12-07): one claim can make several effects with
 different directions ("more strength, no side effects"), so outcomes and direction moved into a
 list of effects, each with its own specific measure ("bench press"); doses can be stated in
 servings ("2 tablets").
 
-v1 -> v2 (Mohamed's review of the other 26 answers, 2026-12-08): "your daily regiment" had nowhere
+v1 -> v2 (review of the other 26 answers, 2026-12-08): "your daily regiment" had nowhere
 to go, so how often it is taken got its own field, `frequency`.
 """
 

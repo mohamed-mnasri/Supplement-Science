@@ -1,6 +1,6 @@
 # ADR-005: Ingredient shortlist for data testing
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-05)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** Phase 1 coverage
 
 ## Context

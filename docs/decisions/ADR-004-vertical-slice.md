@@ -1,6 +1,6 @@
 # ADR-004: Delivery approach
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-04)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** None
 
 ## Context

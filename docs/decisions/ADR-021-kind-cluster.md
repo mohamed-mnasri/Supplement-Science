@@ -1,6 +1,6 @@
 # ADR-021: Local Kubernetes with kind on Docker Desktop, created by Terraform
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-019, ADR-020
 
 ## Problem

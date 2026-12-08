@@ -1,6 +1,6 @@
 # ADR-006: Repository location and visibility
 
-- **Status:** Approved 2026-12-07 by Mohamed (Phase 0, decision D-06). Clone location superseded by ADR-020 on 2026-12-07.
+- **Status:** Accepted 2026-12-07. Clone location superseded by ADR-020 on 2026-12-07.
 - **Depends on:** None
 
 ## Context
@@ -15,7 +15,7 @@ The project needs version control and CI, and will be shown publicly later.
 
 ## Decision
 
-**A.** Repository `Supplement-Science` under Mohamed's GitHub account. Local clone at `~/projects/supplement-science` inside WSL2 (not `/mnt/c`), set up in Phase 4.
+**A.** Repository `Supplement-Science` under the author's GitHub account. Local clone at `~/projects/supplement-science` inside WSL2 (not `/mnt/c`), set up in Phase 4.
 
 ## Consequences
 

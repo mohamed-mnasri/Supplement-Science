@@ -2,7 +2,7 @@
 
 *What supplements promise, what science supports.* A multilingual sports nutrition evidence platform: it compares supplement marketing claims and label formulations with open-access research and explains traceable verdicts. It summarises evidence; it is not medical advice.
 
-Status: Phase 6, milestone M0 (skeleton). See [docs/status.md](docs/status.md) and [docs/plan.md](docs/plan.md). New to the project? Start with [docs/learning/00-where-we-are.md](docs/learning/00-where-we-are.md).
+Status: in development (creatine data pipeline built: labels, products, research articles, chunks and embeddings). Design: [docs/architecture.md](docs/architecture.md), decisions: [docs/decisions/](docs/decisions/index.md), evaluation: [docs/evaluation.md](docs/evaluation.md).
 
 ## Quick start (Windows PowerShell)
 

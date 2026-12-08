@@ -1,11 +1,11 @@
 # ADR-020: Develop on Windows with Docker Desktop; no Linux distro
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** Environment Readiness Report; supersedes the clone location in ADR-006
 
 ## Problem
 
-ADR-006 placed the local clone in a WSL2 Ubuntu filesystem, but the laptop has no user Linux distro, only Docker Desktop's internal one, and Mohamed works in Windows.
+ADR-006 placed the local clone in a WSL2 Ubuntu filesystem, but the laptop has no user Linux distro, only Docker Desktop's internal one, and development happens in Windows.
 
 ## Options considered
 
@@ -18,7 +18,7 @@ ADR-006 placed the local clone in a WSL2 Ubuntu filesystem, but the laptop has n
 
 ## Trade-offs
 
-Bind mounts from Windows are slower than a Linux filesystem, and a few tools behave differently on Windows; in exchange there is no second OS to maintain and the setup matches how Mohamed works. Containers keep the runtime identical to the cluster.
+Bind mounts from Windows are slower than a Linux filesystem, and a few tools behave differently on Windows; in exchange there is no second OS to maintain and the setup matches the daily workflow. Containers keep the runtime identical to the cluster.
 
 ## How it will be evaluated
 

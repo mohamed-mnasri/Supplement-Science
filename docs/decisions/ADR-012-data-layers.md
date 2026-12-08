@@ -1,6 +1,6 @@
 # ADR-012: Raw snapshots, dbt-modelled core, Alembic-managed app schema
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-008, Data Readiness Report
 
 ## Problem

@@ -1,17 +1,16 @@
 """Writes eval/bench/m1_claims.jsonl (schema claim-v2).
 
-Gold answers drafted by Claude. Items Mohamed has checked are marked review_status "reviewed"
+Gold answers drafted with AI assistance. Items checked by hand are marked review_status "reviewed"
 (provenance human_reviewed); the rest stay "draft". Development benchmark only, never the
 frozen set.
 
 Review history:
-- 2026-12-07 Mohamed: item 6 dose is stated as "2 tablets"; item 10 needs the specific measures
+- 2026-12-07 review: item 6 dose is stated as "2 tablets"; item 10 needs the specific measures
   (bench press, vertical jump, 100 yard dash); item 15 "No Side Effects" was not captured;
   item 27 "no bloating" was unclear. Led to claim-v1: one direction per effect, a specific
   measure per effect, and serving units (tablet, capsule, scoop, serving).
-- 2026-12-08 Mohamed reviewed the other 26: item 3 "daily regiment" was not captured (no field for
-  how often). Led to claim-v2: a frequency field. Measure rule applied (Claude's recommendation,
-  Mohamed did not object): a measure must be more specific than the outcome, as the shortest
+- 2026-12-08 review of the other 26: item 3 "daily regiment" was not captured (no field for
+  how often). Led to claim-v2: a frequency field. Measure rule applied: a measure must be more specific than the outcome, as the shortest
   phrase naming it (items 4, 5, 20, 24, 25, 26, 30). All 30 items are now reviewed.
 """
 

@@ -1,7 +1,7 @@
 """Write a spot-check sheet for the article screener: 20 kept and 20 dropped, at random.
 
 Run: uv run python eval/data/screening_sample.py
-Output: docs/learning/m2-screening-check.md (Mohamed marks each one right or wrong).
+Output: docs/learning/m2-screening-check.md (a reviewer marks each one right or wrong; kept out of the repository).
 """
 
 from pathlib import Path

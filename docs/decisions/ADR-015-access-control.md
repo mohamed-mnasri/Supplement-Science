@@ -1,6 +1,6 @@
 # ADR-015: Workspace isolation with PostgreSQL row-level security
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** None
 
 ## Problem
