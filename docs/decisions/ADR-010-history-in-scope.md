@@ -1,6 +1,6 @@
 # ADR-010: Keep historical formulation tracking in the core scope
 
-- **Status:** Approved 2026-12-07 by Mohamed
+- **Status:** Accepted 2026-12-07
 - **Supersedes:** ADR-002 (its fallback condition was not met)
 - **Depends on:** Data Readiness Report
 

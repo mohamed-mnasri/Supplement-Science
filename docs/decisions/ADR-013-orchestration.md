@@ -1,6 +1,6 @@
 # ADR-013: Kubernetes CronJobs and Jobs over a work-queue table; Compose for development
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-011
 
 ## Problem
@@ -19,7 +19,7 @@ Ingestion, transformation and enrichment must run on a schedule, survive crashes
 
 ## Trade-offs
 
-No DAG UI or cross-job dependency management; a short chain (ingest, then dbt, then enrich) is triggered in sequence. Airflow can be added if dependencies grow. Saves the memory of a scheduler stack on one machine, and Mohamed already demonstrates Airflow elsewhere.
+No DAG UI or cross-job dependency management; a short chain (ingest, then dbt, then enrich) is triggered in sequence. Airflow can be added if dependencies grow. Saves the memory of a scheduler stack on one machine, and Airflow is already demonstrated in another portfolio project.
 
 ## How it will be evaluated
 

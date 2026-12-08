@@ -1,6 +1,6 @@
 # ADR-018: Prometheus and Grafana metrics, structured logs; tracing deferred
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-011
 
 ## Problem

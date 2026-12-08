@@ -1,4 +1,4 @@
-"""Deterministic clean-up of the model's structured claim (CLAUDE.md: rules belong in code).
+"""Deterministic clean-up of the model's structured claim (project rule: fixed rules belong in code, not prompts).
 
 The model often writes the specific form into `ingredients` ("creatine hcl") and leaves `form`
 empty. Code can fix that reliably with a list of base substances, so the model does not have to.

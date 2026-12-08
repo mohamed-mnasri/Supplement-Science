@@ -1,6 +1,6 @@
 # Architecture
 
-Phase 2 proposal, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #2). Decisions are recorded as ADR-011 to ADR-019 (approved). Hardware-dependent choices were settled in Phase 3 (ADR-020 to ADR-022): Windows with Docker Desktop, kind created by Terraform, and Ollama on the Windows host.
+Phase 2 proposal, 2026-12-07. Status: **accepted 2026-12-07**. Decisions are recorded as ADR-011 to ADR-019 (approved). Hardware-dependent choices were settled in Phase 3 (ADR-020 to ADR-022): Windows with Docker Desktop, kind created by Terraform, and Ollama on the Windows host.
 
 **In one paragraph.** Supplement Science is a modular monolith: one Python codebase, built into one container image, run as an API service and a set of batch jobs. PostgreSQL with pgvector is the only datastore: raw source snapshots, dbt-modelled label and formulation tables, the evidence index (full-text and vector), claims, verdicts and evaluation results all live there. A local LLM (served by Ollama) does three narrow jobs: extract structured claims, extract study characteristics, and classify passage stance; it also writes explanations. It never computes numbers and never chooses a verdict: deterministic Python and SQL do both. Everything runs on a local Kubernetes cluster that Terraform provisions; Docker Compose is kept for the fast inner development loop.
 
@@ -279,7 +279,7 @@ Experiments that show its value (each measured and written up):
 | Platform | Terraform (`kubernetes` and `helm` providers) | Namespaces, ResourceQuotas, LimitRanges, NetworkPolicies, PriorityClasses, Secrets bootstrap, Prometheus/Grafana Helm release |
 | Application | Kustomize manifests in `deploy/` | Deployments, StatefulSet, Services, CronJobs, Jobs, ConfigMaps, probes |
 
-Reasoning: Terraform manages long-lived infrastructure whose drift matters (`terraform plan` shows a changed quota or a deleted namespace); application releases change often and fit declarative manifests and image tags. Each object has exactly one owner, so the two tools never fight over the same resource. Terraform state stays local (`*.tfstate` is git-ignored and denied to Claude) with separate `dev` and `demo` workspaces for environment isolation. Drift detection: a `make drift` target runs `terraform plan -detailed-exitcode`; the demo edits a quota with kubectl and shows Terraform catching it.
+Reasoning: Terraform manages long-lived infrastructure whose drift matters (`terraform plan` shows a changed quota or a deleted namespace); application releases change often and fit declarative manifests and image tags. Each object has exactly one owner, so the two tools never fight over the same resource. Terraform state stays local (`*.tfstate` is git-ignored) with separate `dev` and `demo` workspaces for environment isolation. Drift detection: a `make drift` target runs `terraform plan -detailed-exitcode`; the demo edits a quota with kubectl and shows Terraform catching it.
 
 ### 6.4 Security architecture (ADR-015)
 
@@ -354,8 +354,8 @@ Rules: a frozen test split that is never used for tuning; every item marked synt
 
 ```
 supplement-science/
-  CLAUDE.md
-  docs/                  architecture, decisions, data, environment, plan, evaluation
+  README.md
+  docs/                  architecture, decisions, data, evaluation, scope
   src/supsci/            sources/ domain/ llm/ retrieval/ jobs/ api/ (templates, static)
   prompts/               versioned prompt templates
   dbt/                   models/{staging,intermediate,core}, seeds/, tests/
@@ -379,7 +379,7 @@ supplement-science/
 
 ## 12. Implementation phases and complexity
 
-Detailed milestones and acceptance criteria come in Phase 5 (`docs/plan.md`). The expected order, following ADR-004:
+Milestones follow this order, following ADR-004:
 
 1. Repo skeleton, Compose stack, Postgres + pgvector, CI basics.
 2. Creatine slice: label ingestion → dbt models → article ingestion → chunk/embed → full-text + vector retrieval → claim extraction → rules-based verdict → minimal UI. Baselines measured.
@@ -397,7 +397,7 @@ Detailed milestones and acceptance criteria come in Phase 5 (`docs/plan.md`). Th
 | Normalisation of units, forms, servings | High | Seed tables curated by hand |
 | Study profile extraction quality | High | Local model size (Phase 3) |
 | Contradiction-aware retrieval and its evaluation | High | Human-labelled stance set |
-| Verdict rules | Medium | Agreement on rule table with Mohamed |
+| Verdict rules | Medium | Rule table reviewed against the evaluation set |
 | Kubernetes + Terraform on Docker Desktop | Medium | kind provider maturity; memory cap (ADR-021) |
 | Multilingual answers | Medium | Model quality in Arabic and Japanese |
 | Historical tracking | Medium | Manual confirmation workload |

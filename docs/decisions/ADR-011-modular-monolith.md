@@ -1,6 +1,6 @@
 # ADR-011: Modular monolith: one codebase, one image, several deployables
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-004
 
 ## Problem

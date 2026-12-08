@@ -1,6 +1,6 @@
 # ADR-022: Ollama on the Windows host; 3-4B model; thermal limits
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #3)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-017, ADR-021, Environment Readiness Report
 
 ## Problem

@@ -1,6 +1,6 @@
 # Scope
 
-Approved 2026-12-07 (Phase 0). Changes need Mohamed's approval and an ADR.
+Approved 2026-12-07 (Phase 0). Changes need an ADR.
 
 **Supplement Science: Multilingual Sports Nutrition Intelligence Platform.** It examines sports nutrition marketing claims, compares declared formulations with published research, retrieves supporting and contradicting evidence, and explains transparent, evidence-grounded verdicts. It separates what manufacturers claim, what labels declare, what research supports, whether that research applies to the actual formulation, and what remains uncertain.
 
@@ -29,7 +29,7 @@ B2B dashboard; camera, OCR or barcode input; personalised prescriptions; diagnos
 ## Non-functional requirements
 
 - **Must demonstrate meaningfully:** Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality validation, automated evaluation, source citations, access control, privacy protection, CI/CD, observability, failure handling and recovery.
-- **Zero cost and licensing:** see `CLAUDE.md`. Research full text only from CC BY and CC0 articles (ADR-003).
+- **Zero cost and licensing:** free and open-source tools only, no paid APIs. Research full text only from CC BY and CC0 articles (ADR-003).
 - **Business-ready engineering:** idempotent incremental ingestion, retries, failed-record handling, lineage, dataset and document versioning, structured logging, token and compute accounting (in place of money cost tracking), resource monitoring, reproducible deployments.
 - **Access control:** a limited but real scenario, such as public research vs private workspace documents.
 - **Evaluation:** baselines first; a frozen evaluation set kept apart from development data; synthetic, human-reviewed and independently validated examples labelled as such. Provisional targets (85% Recall@10, 85% extraction F1, 95% citation correctness) are to be set properly after Phase 1 baselines.

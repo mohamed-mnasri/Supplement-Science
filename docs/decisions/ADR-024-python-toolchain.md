@@ -1,11 +1,11 @@
 # ADR-024: Python toolchain
 
-- **Status:** Approved 2026-12-07 by Mohamed (project chat: "proceed with next step")
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-020 (Python 3.13 via uv); closes the deferred "type checker, dependency manager" decision
 
 ## Problem
 
-Milestone M0 needs a dependency manager, linter, formatter, type checker and test runner. All must be free, run on Windows and in CI, and be explainable by Mohamed.
+Milestone M0 needs a dependency manager, linter, formatter, type checker and test runner. All must be free, run on Windows and in CI, and be simple to explain.
 
 ## Options considered
 

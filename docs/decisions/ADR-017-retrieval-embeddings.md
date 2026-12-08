@@ -1,6 +1,6 @@
 # ADR-017: Hybrid retrieval in PostgreSQL with a multilingual embedding model
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-003, ADR-009, Phase 3 hardware
 
 ## Problem

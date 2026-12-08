@@ -1,6 +1,6 @@
 # ADR-019: Terraform for cluster and platform; Kustomize for the application
 
-- **Status:** Approved 2026-12-07 by Mohamed (PR #2)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-013, Phase 3 distribution
 
 ## Problem

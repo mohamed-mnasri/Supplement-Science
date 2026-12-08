@@ -24,7 +24,7 @@ DEFAULT_PROMPT = "extract-claim-v4"
 # v0 did not list the allowed outcome values in the prompt, only in the JSON schema, and the
 # models mapped "strength" to "other" or "absorption" (results in eval/results/m1/prompt-v0).
 # v1 listed them (eval/results/m1/prompt-v1). v2 follows schema claim-v1: effects with their
-# own measure and direction, and serving units, after Mohamed's answer-key review.
+# own measure and direction, and serving units, after the answer-key review.
 SYSTEM_PROMPT = """You turn one supplement marketing claim into structured fields.
 
 Fields:
@@ -113,7 +113,7 @@ Answer: {"ingredients": null, "form": null, "dose_amount": null, "dose_unit": nu
 {"outcome": "recovery", "measure": null, "direction": null}], "comparator": null,
 "effect_size": null, "study_cited": false}"""
 
-# v4 (schema claim-v2): adds `frequency` and the measure rule Mohamed's review settled on.
+# v4 (schema claim-v2): adds `frequency` and the measure rule from the answer-key review.
 SYSTEM_PROMPT_V4 = SYSTEM_PROMPT.replace(
     "- duration_weeks:",
     '- frequency: how often it is taken, as a short phrase: "daily" (also for "per day",\n'

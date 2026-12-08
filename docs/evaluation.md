@@ -1,6 +1,6 @@
 # Evaluation
 
-Phase 5 proposal, 2026-12-07. Status: **approved with the plan 2026-12-07.** The areas, baselines and metrics per area are in [architecture.md](architecture.md) section 8; this document says how the datasets are built, how each metric is computed and how results are reported. The harness itself is built in milestone M4 ([plan.md](plan.md)).
+Written 2026-12-07, updated with each milestone's results. The areas, baselines and metrics per area are in [architecture.md](architecture.md) section 8; this document says how the datasets are built, how each metric is computed and how results are reported. The harness itself is built in milestone M4 ([plan.md](plan.md)).
 
 ## 1. Principles
 
@@ -17,8 +17,8 @@ Phase 5 proposal, 2026-12-07. Status: **approved with the plan 2026-12-07.** The
 | Tag | Meaning | Counts in reported scores |
 | --- | --- | --- |
 | `synthetic` | Written or generated without human review (ADR-001: development only) | No |
-| `human_reviewed` | Drafted by Claude or a script, checked and corrected by Mohamed | Yes |
-| `independent` | Taken from an independent source (for example an ODS fact-sheet conclusion, or a meta-analysis result) and checked by Mohamed | Yes |
+| `human_reviewed` | Drafted with AI assistance or a script, then checked and corrected by hand | Yes |
+| `independent` | Taken from an independent source (for example an ODS fact-sheet conclusion, or a meta-analysis result) and checked by hand | Yes |
 
 Each item also records `origin` (`dsld`, `user`, `curated`, `synthetic`), `ingredient`, `language`, `created_at`, `reviewed_by` and `guide_version`.
 
@@ -72,7 +72,7 @@ The guide fixes, with examples: what counts as an assessable claim; how to fill 
 | Security | Leakage count | Canary text returned to another workspace (target zero) |
 | | Injection success rate | Share of injected documents that change output beyond schema |
 
-Small sets give wide uncertainty, so every rate is reported with its count (for example 41/50) and a 95% Wilson interval. Differences between systems on the same items use a paired bootstrap; a technique is adopted only if its gain holds across the interval, or if Mohamed accepts a smaller gain for a stated reason.
+Small sets give wide uncertainty, so every rate is reported with its count (for example 41/50) and a 95% Wilson interval. Differences between systems on the same items use a paired bootstrap; a technique is adopted only if its gain holds across the interval, or if a smaller gain is accepted for a stated reason.
 
 ## 4. Baselines
 
@@ -99,7 +99,7 @@ Not set. Provisional numbers from scope (85% Recall@10, 85% extraction F1, 95% c
 
 ### M1 model benchmark, 2026-12-07
 
-Development benchmark, not the frozen set. Dataset `eval/bench/m1_claims.jsonl`: 30 creatine claims (24 real DSLD label statements, 6 written), gold answers drafted by Claude and **not yet reviewed by Mohamed** (`review_status: draft`), so every number below is provisional. Raw outputs in `eval/results/m1/`. Laptop: RTX 2060 6 GB, Ollama 0.40.17, temperature 0, schema `claim-v0`.
+Development benchmark, not the frozen set. Dataset `eval/bench/m1_claims.jsonl`: 30 creatine claims (24 real DSLD label statements, 6 written), gold answers drafted with AI assistance and **not yet reviewed by hand** (`review_status: draft`), so every number below is provisional. Raw outputs in `eval/results/m1/`. Laptop: RTX 2060 6 GB, Ollama 0.40.17, temperature 0, schema `claim-v0`.
 
 **Prompt v0 → v1.** The first run (`prompt-v0/`) gave field F1 0.63-0.67 because the prompt did not list the allowed outcome values (they were only in the JSON schema), so models mapped "strength" to "other". Prompt v1 lists every field and value. Kept as a lesson: the model only knows what the prompt tells it.
 
@@ -117,9 +117,9 @@ Precision is computed over field values (230-260 per model), so it is less noisy
 
 **Thermals.** All three models reached 79-81 °C within the 3-4 minute full-GPU runs, i.e. the 80 °C pause threshold. Sustained batch jobs therefore need the GPU-layer limit; interactive single requests can use the full GPU.
 
-**Explanations.** Each model wrote two-sentence explanations of three claims in English, Arabic, French and Japanese (`explanations` in each result file), waiting for Mohamed's review of English and Arabic (ADR-009). French and Japanese checks come in M7.
+**Explanations.** Each model wrote two-sentence explanations of three claims in English, Arabic, French and Japanese (`explanations` in each result file), for a native-reader review of English and Arabic (ADR-009). French and Japanese checks come in M7.
 
-**Answer-key review → schema claim-v1, prompt v2 (current).** Mohamed reviewed four items and found real gaps: item 6 states its dose as "2 tablets"; item 10 needs the specific measures (bench press, vertical jump, 100 yard dash); items 15 and 27 claim "no side effects" / "no bloating", which one direction per claim could not express. Schema `claim-v1` therefore has a list of effects, each with its own outcome, specific measure and direction, plus serving units (tablet, capsule, scoop, serving). Items 6, 10, 15 and 27 are `reviewed`; 26 are still `draft`. Effects are scored three ways: outcome categories, outcome + direction, and measures. The task is harder, so scores are lower than v1 and not comparable with it. Earlier runs are kept in `prompt-v0/` and `prompt-v1/`.
+**Answer-key review → schema claim-v1, prompt v2 (current).** A hand review of four items found real gaps: item 6 states its dose as "2 tablets"; item 10 needs the specific measures (bench press, vertical jump, 100 yard dash); items 15 and 27 claim "no side effects" / "no bloating", which one direction per claim could not express. Schema `claim-v1` therefore has a list of effects, each with its own outcome, specific measure and direction, plus serving units (tablet, capsule, scoop, serving). Items 6, 10, 15 and 27 are `reviewed`; 26 are still `draft`. Effects are scored three ways: outcome categories, outcome + direction, and measures. The task is harder, so scores are lower than v1 and not comparable with it. Earlier runs are kept in `prompt-v0/` and `prompt-v1/`.
 
 | Model | Valid JSON | Field precision | Field recall | Field F1 | Outcomes F1 | Directions F1 | Measures F1 | Median latency | Peak GPU |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -129,10 +129,10 @@ Precision is computed over field values (230-260 per model), so it is less noisy
 
 On the four reviewed items: both qwen3.5:4b and phi4-mini got items 10, 15 and 27 mostly right; on item 6 qwen3.5:4b took the comparison's "5 g" as the dose, while phi4-mini found "2 tablets" but invented a strength effect and, on item 27, a "creatine HCl" form and a 0.25 g dose. qwen3.5:4b and phi4-mini are now close (F1 within 0.01); qwen3.5:4b keeps slightly higher precision and is clearly better at specific measures; qwen3.5:2b falls behind on the harder schema.
 
-**BGE-M3 check (2026-12-08, download approved by Mohamed):** Ollama's `bge-m3` vs the reference BAAI/bge-m3 (sentence-transformers on CPU), 236 texts: 209 English DSLD statements plus 9 each of Arabic, French and Japanese model-written explanations. Both give 1024 dimensions; per-text cosine min 0.9999, median 1.0 (every language); mean top-10 neighbour overlap 0.993. Ollama's vectors are effectively identical, so Ollama is the embedding serving path (ADR-017 updated). Results: `eval/results/m1/embed_check.json`.
+**BGE-M3 check (2026-12-08):** Ollama's `bge-m3` vs the reference BAAI/bge-m3 (sentence-transformers on CPU), 236 texts: 209 English DSLD statements plus 9 each of Arabic, French and Japanese model-written explanations. Both give 1024 dimensions; per-text cosine min 0.9999, median 1.0 (every language); mean top-10 neighbour overlap 0.993. Ollama's vectors are effectively identical, so Ollama is the embedding serving path (ADR-017 updated). Results: `eval/results/m1/embed_check.json`.
 ### M1b extraction tuning, 2026-12-08 (qwen3.5:4b, dev set)
 
-Mohamed asked to recover the score lost with claim-v1. Two changes, measured separately (ablation), each configuration run **three times** at full GPU with a cool-down below 58 °C between runs. Same 30 dev items, temperature 0. Raw outputs: `eval/results/m1/ablation/`.
+Goal: recover the score lost with claim-v1. Two changes, measured separately (ablation), each configuration run **three times** at full GPU with a cool-down below 58 °C between runs. Same 30 dev items, temperature 0. Raw outputs: `eval/results/m1/ablation/`.
 
 1. **Post-processor** (`src/supsci/llm/postprocess.py`, unit-tested): reduces ingredient names to base substances ("creatine hcl" → "creatine") and moves the specific name to `form` when the model left it empty. Code, not prompt, because it is a fixed list rule.
 2. **Prompt v3** (`extract-claim-v3` in `src/supsci/llm/bench.py`): clarifies keeping units as written, ignoring comparison doses, base vs form, the full population phrase, verb rules for directions, and when to give a measure; adds four invented examples written to resemble the error types (no benchmark item is copied into the prompt, to avoid leakage).
@@ -147,16 +147,16 @@ Mohamed asked to recover the score lost with claim-v1. Two changes, measured sep
 
 **What each change bought.** Post-processing: +0.036 F1, all from ingredients and form. Prompt v3: a further +0.063, mainly directions (0.74 → 0.92), doses and units (both 1.0) and population (0.83). v3 + post-processing is the default for `supsci bench` from now on.
 
-**What is left.** Measures (F1 0.585) is the weakest field. Of 14 items with an effects mismatch, about half are wording differences against the gold ("reps" vs "reps during lifting", "between sets" vs "recovery between sets") or measures that restate the category ("athletic performance", "workouts", item 24 and 20), where the draft gold itself is inconsistent; the rest are real misses (m1-13 adds a muscle-mass effect; m1-19 and m1-16 use "other" for nutrient delivery and energy production; m1-26 labels sprint as performance, not speed). **No gold answer was changed during tuning.** A labelling rule for measures is proposed for Mohamed (`docs/learning-log.md`) before any further tuning, and the true score comes from the frozen set (M4).
+**What is left.** Measures (F1 0.585) is the weakest field. Of 14 items with an effects mismatch, about half are wording differences against the gold ("reps" vs "reps during lifting", "between sets" vs "recovery between sets") or measures that restate the category ("athletic performance", "workouts", item 24 and 20), where the draft gold itself is inconsistent; the rest are real misses (m1-13 adds a muscle-mass effect; m1-19 and m1-16 use "other" for nutrient delivery and energy production; m1-26 labels sprint as performance, not speed). **No gold answer was changed during tuning.** A labelling rule for measures is settled before any further tuning, and the true score comes from the frozen set (M4).
 
 **Thermals.** Full-GPU runs peaked at 79-83 °C, above the 80 °C pause threshold, consistent with ADR-025: long batch jobs use `--num-gpu 18`.
 
 ### Answer key fully reviewed, schema claim-v2, prompt v4 (2026-12-08)
 
-Mohamed reviewed the remaining 26 answers (`docs/learning/m1-answer-review.md`): all fine except item 3, where "daily regiment" had no field. Changes:
+The remaining 26 answers were reviewed by hand: all fine except item 3, where "daily regiment" had no field. Changes:
 
 - **Schema claim-v2:** new `frequency` field ("daily", "twice daily", "per serving"); gold set for items 3, 25, 26 (daily) and 30 (per serving). Post-processing maps "per day" / "every day" to "daily".
-- **Measure rule** (Claude's recommendation on the review sheet; Mohamed did not object): a measure must be more specific than the outcome, as the shortest phrase naming it. Gold changed on items 4, 5, 20, 24, 25, 26, 30.
+- **Measure rule:** a measure must be more specific than the outcome, as the shortest phrase naming it. Gold changed on items 4, 5, 20, 24, 25, 26, 30.
 - **Dose scoring:** mass units are compared in mg, so 5 g = 5000 mg; serving units must match exactly.
 - All 30 items are now `reviewed` (provenance `human_reviewed`). Scores are not comparable with the earlier draft-gold runs.
 
@@ -166,4 +166,4 @@ Mohamed reviewed the remaining 26 answers (`docs/learning/m1-answer-review.md`):
 | v4 + post-processing, 3 runs | 0.887-0.891 | 0.895 | 0.891-0.893 | 0.75 | 0.885 | 0.632 |
 | v4 + post-processing + frequency normalisation (new default) | 0.891 | 0.900 | **0.895** | 1.00 | 0.885 | 0.632 |
 
-Measures remain the weakest field (0.63): the model leaves measures out (m1-05, m1-06, m1-30), restates the outcome ("muscle strength" on m1-01, m1-11), or files an effect under a different outcome (m1-19 nutrient delivery as "other", m1-26 sprint as performance). Two gold measures (m1-13 "muscle endurance", m1-16 "immediate energy production") arguably break the new rule; left unchanged until Mohamed looks at them, to avoid tuning the labels. Results: `eval/results/m1/claim-v2/`.
+Measures remain the weakest field (0.63): the model leaves measures out (m1-05, m1-06, m1-30), restates the outcome ("muscle strength" on m1-01, m1-11), or files an effect under a different outcome (m1-19 nutrient delivery as "other", m1-26 sprint as performance). Two gold measures (m1-13 "muscle endurance", m1-16 "immediate energy production") arguably break the new rule; left unchanged for now, to avoid tuning the labels. Results: `eval/results/m1/claim-v2/`.

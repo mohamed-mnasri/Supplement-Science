@@ -1,6 +1,6 @@
 # ADR-025: Main LLM and thermal profile
 
-- **Status:** Approved 2026-12-07 by Mohamed ("yes 4B"), after the answer-key review (schema claim-v1)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** ADR-022; M1 benchmark in `docs/evaluation.md` section 7
 
 ## Problem

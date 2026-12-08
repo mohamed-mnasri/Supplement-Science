@@ -10,8 +10,8 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-004](ADR-004-vertical-slice.md) | Delivery approach | Creatine vertical slice first | Approved 2026-12-07 | None |
 | [ADR-005](ADR-005-ingredient-shortlist.md) | Phase 1 ingredient shortlist | 8 ingredient groups incl. pre-workout blends | Approved 2026-12-07 | Phase 1 coverage |
 | [ADR-006](ADR-006-repository.md) | Repository | Private GitHub repo, public later; clone location superseded by ADR-020 | Approved 2026-12-07 | None |
-| [ADR-007](ADR-007-documentation-structure.md) | Documentation structure | CLAUDE.md + docs/ folder | Approved 2026-12-07 | ADR-006 |
-| [ADR-008](ADR-008-phase1-sampling.md) | Phase 1 sampling location | Claude's cloud workspace | Approved 2026-12-07 | None |
+| [ADR-007](ADR-007-documentation-structure.md) | Documentation structure | README + docs/ folder | Approved 2026-12-07 | ADR-006 |
+| [ADR-008](ADR-008-phase1-sampling.md) | Phase 1 sampling location | Disposable cloud workspace | Approved 2026-12-07 | None |
 | [ADR-009](ADR-009-language-validation.md) | French and Japanese validation | Machine-checked, labelled unvalidated, cut if weak | Approved 2026-12-07 | Evaluation framework |
 | [ADR-010](ADR-010-history-in-scope.md) | Feature 9 scope after Phase 1 | Core scope; NIH same-product links, inferred order labelled | Approved 2026-12-07 | Data Readiness Report |
 | [ADR-011](ADR-011-modular-monolith.md) | Application shape | Modular monolith: one image, separate API and job workloads | Approved 2026-12-07 | Phase 2 review |

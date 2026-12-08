@@ -1,15 +1,15 @@
 # ADR-023: Where the code lives: GitHub, the PC folder and the shared folder
 
-- **Status:** Approved 2026-12-07 by Mohamed (project chat: "proceed with next step", after the three-homes recommendation)
+- **Status:** Accepted 2026-12-07
 - **Depends on:** Supersedes the clone location in ADR-020; the rest of ADR-020 stands
 
 ## Problem
 
-ADR-020 placed the repository at `D:\projects\supplement-science`. During Phase 4 Mohamed asked for the project to live in his portfolio folder, and later for the code to be in the project's shared folder (`/mnt/project-files/Supplement_Science`). The shared folder is a file library: it can store and show files, but it cannot run Python, Docker or Ollama and does not track versions.
+ADR-020 placed the repository at `D:\projects\supplement-science`. During Phase 4 the project moved to the portfolio folder, and a read-only copy for reading away from the laptop was wanted too. That copy lives in a file library that can store and show files but cannot run Python, Docker or Ollama and does not track versions.
 
 ## Options considered
 
-- A: Three homes with one master copy: GitHub is the source of truth; the PC folder `C:\Users\Mohamed\Desktop\PROJECTS\portfolio\Supplement_Science` is the working copy where code runs; the shared folder holds a read-only copy refreshed at the end of each milestone.
+- A: Three homes with one master copy: GitHub is the source of truth; the portfolio folder on the laptop is the working copy where code runs; the shared folder holds a read-only copy refreshed at the end of each milestone.
 - B: Work only in the shared folder (cloud). Nothing could run on the laptop's GPU, Docker or Ollama.
 - C: Move the PC clone to D: as ADR-020 says.
 

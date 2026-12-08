@@ -1,10 +1,10 @@
 # Data Readiness Report
 
-Phase 1 report, 2026-12-07. Status: **approved by Mohamed 2026-12-07** (PR #1).
+Phase 1 report, 2026-12-07. Status: **accepted 2026-12-07**.
 
 **Overall: Ready with limitations.** Real records show the data is better than Phase 0 assumed. DSLD labels hold genuine marketing claims (not only short FDA statements), and NIH links labels of the same product, so historical tracking is feasible. Open-access research covers all eight shortlisted ingredients, including null and contradicting trials. The main limits are messy units and serving sizes, a DSLD snapshot that is about 14 months old, an open-access coverage gap of roughly 60 to 75% of trials, and two sources whose reuse terms still need confirming.
 
-Method: small samples pulled in Claude's cloud workspace (ADR-008): 252 DSLD labels plus 118 related labels, PubMed/PMC counts for 8 ingredients, and 40 PMC Cloud metadata files. Scripts and raw outputs are kept in the project files, not in this repository. All numbers below come from those samples; heuristic figures are marked as such.
+Method: small samples pulled in a disposable cloud workspace (ADR-008): 252 DSLD labels plus 118 related labels, PubMed/PMC counts for 8 ingredients, and 40 PMC Cloud metadata files. Scripts and raw outputs are kept in the project files, not in this repository. All numbers below come from those samples; heuristic figures are marked as such.
 
 ## Source status
 
