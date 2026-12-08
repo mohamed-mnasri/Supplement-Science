@@ -7,6 +7,7 @@ def gold(**kw):
         "form": None,
         "dose_amount": None,
         "dose_unit": None,
+        "frequency": None,
         "duration_weeks": None,
         "population": None,
         "effects": [],
@@ -63,3 +64,23 @@ def test_measures_must_match_outcome_and_wording() -> None:
 def test_text_match_tolerates_wording() -> None:
     assert text_match("healthy, young adults", "healthy young adults")
     assert not text_match("older adults", "female soccer players")
+
+
+def test_mass_doses_compared_in_mg() -> None:
+    s = score_fields(gold(dose_amount=5.25, dose_unit="g"), gold(dose_amount=5250, dose_unit="mg"))
+    assert (s["dose_amount"].tp, s["dose_unit"].tp) == (1, 1)
+    wrong = score_fields(gold(dose_amount=3, dose_unit="g"), gold(dose_amount=5, dose_unit="g"))
+    assert (wrong["dose_amount"].fp, wrong["dose_unit"].tp) == (1, 1)
+
+
+def test_serving_units_must_match() -> None:
+    s = score_fields(
+        gold(dose_amount=2, dose_unit="capsule"), gold(dose_amount=2, dose_unit="tablet")
+    )
+    assert (s["dose_amount"].tp, s["dose_unit"].fp) == (1, 1)
+
+
+def test_frequency_scored_as_text() -> None:
+    s = score_fields(gold(frequency="daily"), gold(frequency="daily"))
+    assert s["frequency"].tp == 1
+    assert score_fields(gold(), gold(frequency="daily"))["frequency"].fn == 1

@@ -46,11 +46,13 @@ def bench(
     out: Path = typer.Option(Path("eval/results/m1")),  # noqa: B008
     num_gpu: int | None = typer.Option(None, help="Limit GPU layers (rest on CPU)."),
     explain: bool = typer.Option(True, help="Also generate sample explanations."),
+    prompt: str = typer.Option("extract-claim-v4", help="Prompt version."),
+    postprocess: bool = typer.Option(True, help="Apply the code clean-up to answers."),
 ) -> None:
     """M1 model benchmark: extraction quality, speed, GPU temperature, sample explanations."""
     from supsci.llm.bench import run_benchmark
 
-    for s in run_benchmark(models, claims, out, num_gpu, explain):
+    for s in run_benchmark(models, claims, out, num_gpu, explain, prompt, postprocess):
         typer.echo(json.dumps(s))
 
 

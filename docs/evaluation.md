@@ -129,4 +129,41 @@ Precision is computed over field values (230-260 per model), so it is less noisy
 
 On the four reviewed items: both qwen3.5:4b and phi4-mini got items 10, 15 and 27 mostly right; on item 6 qwen3.5:4b took the comparison's "5 g" as the dose, while phi4-mini found "2 tablets" but invented a strength effect and, on item 27, a "creatine HCl" form and a 0.25 g dose. qwen3.5:4b and phi4-mini are now close (F1 within 0.01); qwen3.5:4b keeps slightly higher precision and is clearly better at specific measures; qwen3.5:2b falls behind on the harder schema.
 
-**Not yet done:** BGE-M3 via Ollama vs the reference implementation (needs a download, waiting for approval).
+**BGE-M3 check (2026-12-08, download approved by Mohamed):** Ollama's `bge-m3` vs the reference BAAI/bge-m3 (sentence-transformers on CPU), 236 texts: 209 English DSLD statements plus 9 each of Arabic, French and Japanese model-written explanations. Both give 1024 dimensions; per-text cosine min 0.9999, median 1.0 (every language); mean top-10 neighbour overlap 0.993. Ollama's vectors are effectively identical, so Ollama is the embedding serving path (ADR-017 updated). Results: `eval/results/m1/embed_check.json`.
+### M1b extraction tuning, 2026-12-08 (qwen3.5:4b, dev set)
+
+Mohamed asked to recover the score lost with claim-v1. Two changes, measured separately (ablation), each configuration run **three times** at full GPU with a cool-down below 58 °C between runs. Same 30 dev items, temperature 0. Raw outputs: `eval/results/m1/ablation/`.
+
+1. **Post-processor** (`src/supsci/llm/postprocess.py`, unit-tested): reduces ingredient names to base substances ("creatine hcl" → "creatine") and moves the specific name to `form` when the model left it empty. Code, not prompt, because it is a fixed list rule.
+2. **Prompt v3** (`extract-claim-v3` in `src/supsci/llm/bench.py`): clarifies keeping units as written, ignoring comparison doses, base vs form, the full population phrase, verb rules for directions, and when to give a measure; adds four invented examples written to resemble the error types (no benchmark item is copied into the prompt, to avoid leakage).
+
+| Configuration | Runs | Field precision | Field recall | Field F1 | Form F1 | Ingredients F1 | Directions F1 | Measures F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| v2, no post-processing (baseline) | 3 | 0.829-0.843 | 0.760-0.793 | **0.793** (0.817 once) | 0.444 | 0.667 | 0.740 | 0.526 |
+| v2 + post-processing | 3 | 0.857 | 0.802 | **0.829** | 0.857 | 0.927 | 0.740 | 0.526 |
+| v3 + post-processing (new default) | 3 | 0.890 | 0.894 | **0.892** | 0.824 | 0.905 | 0.923 | 0.585 |
+
+**Run-to-run variation.** At temperature 0 the outputs were not perfectly repeatable: the baseline's first run scored 0.817 (the number in the claim-v1 table above) and the two repeats 0.793. The difference is one item (m1-10), where the first run labelled the three tests strength/power/speed and the repeats labelled all three "performance". Once the model was warm, repeats were identical. Lesson recorded: a single run cannot separate differences of about ±0.02.
+
+**What each change bought.** Post-processing: +0.036 F1, all from ingredients and form. Prompt v3: a further +0.063, mainly directions (0.74 → 0.92), doses and units (both 1.0) and population (0.83). v3 + post-processing is the default for `supsci bench` from now on.
+
+**What is left.** Measures (F1 0.585) is the weakest field. Of 14 items with an effects mismatch, about half are wording differences against the gold ("reps" vs "reps during lifting", "between sets" vs "recovery between sets") or measures that restate the category ("athletic performance", "workouts", item 24 and 20), where the draft gold itself is inconsistent; the rest are real misses (m1-13 adds a muscle-mass effect; m1-19 and m1-16 use "other" for nutrient delivery and energy production; m1-26 labels sprint as performance, not speed). **No gold answer was changed during tuning.** A labelling rule for measures is proposed for Mohamed (`docs/learning-log.md`) before any further tuning, and the true score comes from the frozen set (M4).
+
+**Thermals.** Full-GPU runs peaked at 79-83 °C, above the 80 °C pause threshold, consistent with ADR-025: long batch jobs use `--num-gpu 18`.
+
+### Answer key fully reviewed, schema claim-v2, prompt v4 (2026-12-08)
+
+Mohamed reviewed the remaining 26 answers (`docs/learning/m1-answer-review.md`): all fine except item 3, where "daily regiment" had no field. Changes:
+
+- **Schema claim-v2:** new `frequency` field ("daily", "twice daily", "per serving"); gold set for items 3, 25, 26 (daily) and 30 (per serving). Post-processing maps "per day" / "every day" to "daily".
+- **Measure rule** (Claude's recommendation on the review sheet; Mohamed did not object): a measure must be more specific than the outcome, as the shortest phrase naming it. Gold changed on items 4, 5, 20, 24, 25, 26, 30.
+- **Dose scoring:** mass units are compared in mg, so 5 g = 5000 mg; serving units must match exactly.
+- All 30 items are now `reviewed` (provenance `human_reviewed`). Scores are not comparable with the earlier draft-gold runs.
+
+| Run (qwen3.5:4b, full GPU) | Field precision | Field recall | Field F1 | Frequency F1 | Directions F1 | Measures F1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| v3 + post-processing (no frequency instructions) | 0.874 | 0.886 | 0.880 | 0.00 | 0.895 | 0.634 |
+| v4 + post-processing, 3 runs | 0.887-0.891 | 0.895 | 0.891-0.893 | 0.75 | 0.885 | 0.632 |
+| v4 + post-processing + frequency normalisation (new default) | 0.891 | 0.900 | **0.895** | 1.00 | 0.885 | 0.632 |
+
+Measures remain the weakest field (0.63): the model leaves measures out (m1-05, m1-06, m1-30), restates the outcome ("muscle strength" on m1-01, m1-11), or files an effect under a different outcome (m1-19 nutrient delivery as "other", m1-26 sprint as performance). Two gold measures (m1-13 "muscle endurance", m1-16 "immediate energy production") arguably break the new rule; left unchanged until Mohamed looks at them, to avoid tuning the labels. Results: `eval/results/m1/claim-v2/`.

@@ -151,8 +151,8 @@ All our own code: fetching data, cleaning it, chunking, calling the models, retr
 
 ### Ollama with qwen3.5:4b and bge-m3
 **Ollama** is a free program that runs AI models locally and answers over a small web address (`localhost:11434`).
-- **qwen3.5:4b** is the LLM: 4 billion parameters, compressed to about 3 GB so it fits on your 6 GB graphics card. It extracts structured claims, labels passages and writes explanations. It is a candidate: milestone M1 compares it with one or two others.
-- **bge-m3** is the embedding model from section 2.4.
+- **qwen3.5:4b** is the LLM: 4 billion parameters, compressed to about 3 GB so it fits on your 6 GB graphics card. It extracts structured claims, labels passages and writes explanations. It was tested against two other models in M1 and chosen (ADR-025) because it invents the fewest facts.
+- **bge-m3** is the embedding model from section 2.4. In M1 we checked that Ollama's copy gives the same vectors as the original (similarity 0.9999 or higher in all four languages).
 Running locally means zero cost and no data leaves the laptop. The trade-off: a 4B model is much less capable than big cloud models, which is one more reason code, not the LLM, makes the decisions.
 
 ### Docker Desktop and containers
@@ -221,7 +221,7 @@ Updated at the end of every milestone. Each milestone has its own lesson in this
 | --- | --- | --- |
 | Phases 0-5 | Goals, real-data check, design, laptop setup, the build plan | This guide |
 | M0 Skeleton | An empty but working project: Python package with a `supsci` command, a database container on port 55432 with pgvector switched on, the first migration, a dbt connection, tests, and automatic checks on GitHub | [01-m0-skeleton.md](01-m0-skeleton.md) |
-| M1 Model benchmark | Three local AI models tested on 30 real creatine claims. qwen3.5:4b invents the fewest facts; the laptop GPU hits 80 °C in minutes at full speed, so long jobs run half on the CPU | [02-m1-models.md](02-m1-models.md) |
+| M1 Model benchmark | Three local AI models tested on 30 real creatine claims. qwen3.5:4b invents the fewest facts; the laptop GPU hits 80 °C in minutes at full speed, so long jobs run half on the CPU. Then a clearer prompt plus a small clean-up step raised the score from 0.79 to 0.89, measured one change at a time | [02-m1-models.md](02-m1-models.md) |
 
 ### How to see M0 working on your laptop
 
@@ -265,6 +265,12 @@ Every new term from every milestone lands here, in plain words. Grouped by topic
 | Gold answer | The correct answer written by a person, used to score the model |
 | True / false positive, false negative | Right value found / value invented / value missed |
 | Precision, recall, F1 | Of what it filled in, how much was right / of what it should find, how much it found / one number balancing both |
+| Dev set | The examples we look at and tune on. Scores on it look better than reality |
+| Frozen set | Examples nobody looks at while tuning, scored once at the end: the honest score |
+| Leakage | When test answers sneak into what the model sees (for example a test claim pasted into the prompt), making the score meaningless |
+| Ablation | Measuring each change on its own (switching pieces off one at a time) to see what each one really contributes |
+| Post-processor | Plain code that cleans the model's answer after it is written, for jobs rules do reliably |
+| Run-to-run variation | The same model and prompt giving slightly different answers on different runs, even at temperature 0 |
 | Latency, P95 | Time per request / the time 95% of requests stay under |
 | Tokens per second | How fast a model writes |
 | Benchmark | A fixed test run on several options to compare them |

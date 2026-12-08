@@ -92,7 +92,9 @@ length |b| = √(1+4+16) = 4.583
 cosine = 17 / (3.742 × 4.583) = 0.991
 ```
 
-0.991 means the two arrows point almost the same way. (You saw this exact pair in the Phase 4 check: pgvector reported a cosine *distance* of 0.0085, which is 1 − similarity.) If Ollama's BGE-M3 vectors have cosine similarity above about 0.99 with the original's for the same texts, we can use Ollama. Running the original model needs a separate download, so that part waits for your OK.
+0.991 means the two arrows point almost the same way. (You saw this exact pair in the Phase 4 check: pgvector reported a cosine *distance* of 0.0085, which is 1 − similarity.) If Ollama's BGE-M3 vectors have cosine similarity above about 0.99 with the original's for the same texts, we can use Ollama.
+
+**Result (after your OK to download):** for all 236 test texts, in English, Arabic, French and Japanese, the similarity was 0.9999 or higher. The two versions also agreed on 99.3% of each text's 10 closest neighbours, which is what search actually uses. In plain words: Ollama's BGE-M3 is the same model, so we serve embeddings with Ollama and need nothing extra.
 
 ## What we found (in plain words)
 
@@ -100,9 +102,35 @@ cosine = 17 / (3.742 × 4.583) = 0.991
 2. **qwen3.5:4b invents the fewest facts.** Its precision was 0.90: about 9 in 10 values it filled in were right. phi4-mini found slightly more (higher recall) but also invented more (precision 0.79). For an evidence app, inventing is worse than leaving a field "unknown", so qwen3.5:4b is the recommendation.
 3. **Your laptop gets hot fast.** At full GPU, every model reached about 80 °C within 3-4 minutes, which is our pause limit. With half of the model moved to the CPU (`num_gpu` 18), the GPU stayed at 69 °C and the answers were just as good, but each claim took about 14 seconds instead of 5. So: full GPU for one-off questions, half GPU for long batch jobs.
 4. **Your review changed the design.** You spotted that item 6 states its dose as "2 tablets", that item 10 needs the specific tests (bench press, vertical jump, 100 yard dash), and that "no side effects" and "no bloating" had nowhere to go. One claim can say "more strength" and "no bloating" at the same time, so a single "direction" for the whole claim was wrong. The format now has a list of **effects**, each with its own outcome, specific measure and direction, and doses can be in tablets, capsules or scoops. With this harder format qwen3.5:4b and phi4-mini are close (F1 0.82 vs 0.83), but qwen3.5:4b still invents slightly less and is much better at the specific measures, so it stays the recommendation.
-5. **These numbers are still provisional.** You checked 4 of the 30 answers; the other 26 are still my drafts.
+5. **The answer key is now fully yours.** You checked all 30 answers. Your second round found that "daily" had nowhere to go, so the format got a **frequency** field (format version claim-v2). On the reviewed answers, with prompt v4 and the clean-up code, qwen3.5:4b scores **F1 0.895**. This is still the dev set we tuned on, so the honest number comes later from the frozen set (M4).
 
 Full numbers: [docs/evaluation.md](../evaluation.md) section 7. The decision written up: [ADR-025](../decisions/ADR-025-main-llm.md).
+
+## Improving the extractor without fooling ourselves
+
+When the new format made the score drop (F1 0.89 → 0.82), the obvious move was to "fix the prompt until the number goes up". That is easy to do and easy to get wrong. Three ideas keep us honest:
+
+- **Dev set vs frozen set.** The 30 claims we tune on are the **dev set**: we look at its mistakes on purpose. A score on data you tuned against always looks better than it really is, the same way a student who has seen the exam scores higher. The real score will come from the **frozen set** (plan M4): claims nobody looks at while tuning, scored once at the end.
+- **No leakage.** The new examples in the prompt are *invented* claims that look like the hard cases (scoops, "2,500mg", cyclists), never copies of the 30 test claims. If a test claim is pasted into the prompt as an example, the model just copies the answer and the score means nothing. That copying is called **leakage**.
+- **Ablation: change one thing at a time.** We made two changes: (1) a clearer prompt with more examples (v3) and (2) a small piece of code that cleans the answer afterwards (the **post-processor**). If we only measure both together, we don't know which one helped, or whether one helped and the other hurt. So we measure three runs: old prompt with no clean-up (the baseline), old prompt with clean-up, new prompt with clean-up. Removing pieces one by one to see what each contributes is called an **ablation**.
+
+**Why a post-processor?** The model kept writing "creatine hcl" as the ingredient and leaving `form` empty. A rule like "if the name contains a known base substance, split it" is 15 lines of code, never gets tired, and is easy to test (`tests/unit/test_postprocess.py`). The general rule: **let the model do what only a model can do (read messy language) and let code do what code can do reliably (lists, units, clean-up)**. See `src/supsci/llm/postprocess.py`.
+
+**What I did not do:** change the answer key to make scores go up. Two gold answers (items 20 and 24) look debatable to me, but changing labels in the middle of tuning is another way of fooling ourselves, so they are listed for your review instead.
+
+**What the measurements showed** (each setup run 3 times, qwen3.5:4b):
+
+| Setup | F1 |
+| --- | --- |
+| Old prompt, no clean-up (baseline) | 0.79 |
+| Old prompt + clean-up code | 0.83 |
+| New prompt + clean-up code (now the default) | 0.89 |
+
+So both changes helped, and we know by how much: the clean-up code fixed ingredients and forms (+0.04), and the new prompt mostly fixed directions, doses and units (+0.06). We are back at the level of the simpler format, on a harder task.
+
+**A surprise worth remembering: the same run can give a different answer.** Temperature 0 is supposed to make the model repeat itself, but the very first baseline run scored 0.817 and the two repeats 0.793. One claim (item 10) came out differently. Graphics cards do arithmetic in slightly different orders from run to run, and a tiny difference can flip one word. That is why each setup was run three times: with 30 claims, a difference of 0.02 between two single runs can be pure luck.
+
+**What is still weak:** the specific measures (F1 0.59). Looking at the mistakes, about half are not really the model's fault: the answer key itself is inconsistent ("reps during lifting" in one place, a measure that just repeats the category like "athletic performance" in another). Before tuning more, we need a clear rule for what counts as a measure. That rule is your call (see "Your part" below).
 
 ## Warm-up questions
 
@@ -113,6 +141,8 @@ Full numbers: [docs/evaluation.md](../evaluation.md) section 7. The decision wri
 
 ## Your part in M1 (queued)
 
-1. **Check the 30 claims** in `eval/bench/m1_claims.jsonl` (gold answers): correct anything wrong. This is the most important part; the scores are only as good as these labels.
+1. ~~Check the 30 claims~~ Done 2026-12-08 (two rounds; led to claim-v1 and claim-v2).
 2. **Explain** the scoring function in `src/supsci/llm/bench.py` (`score_fields`) in your own words, and decide one edge case with me: should `"5 g"` vs `"5000 mg"` count as the same dose?
 3. **Review the Arabic and English explanations** each model wrote, and say which reads best.
+4. ~~Decide a rule for "measure"~~ Applied from my recommendation (more specific than the outcome, shortest phrase); say if you disagree. Original question: Look at items 4, 5, 20, 24 and 30 in `eval/bench/m1_claims.jsonl`. Should a measure that only restates the category ("athletic performance" under performance) be null? Should it be the shortest phrase ("reps") or the full one ("reps during lifting")? Your rule goes into the labelling guide and the answer key.
+5. **Explain** what `src/supsci/llm/postprocess.py` does to `{"ingredients": ["creatine hcl"], "form": null}`, and why this is done in code rather than in the prompt.

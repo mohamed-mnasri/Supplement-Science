@@ -1,4 +1,4 @@
-"""Writes eval/bench/m1_claims.jsonl (schema claim-v1).
+"""Writes eval/bench/m1_claims.jsonl (schema claim-v2).
 
 Gold answers drafted by Claude. Items Mohamed has checked are marked review_status "reviewed"
 (provenance human_reviewed); the rest stay "draft". Development benchmark only, never the
@@ -9,13 +9,17 @@ Review history:
   (bench press, vertical jump, 100 yard dash); item 15 "No Side Effects" was not captured;
   item 27 "no bloating" was unclear. Led to claim-v1: one direction per effect, a specific
   measure per effect, and serving units (tablet, capsule, scoop, serving).
+- 2026-12-08 Mohamed reviewed the other 26: item 3 "daily regiment" was not captured (no field for
+  how often). Led to claim-v2: a frequency field. Measure rule applied (Claude's recommendation,
+  Mohamed did not object): a measure must be more specific than the outcome, as the shortest
+  phrase naming it (items 4, 5, 20, 24, 25, 26, 30). All 30 items are now reviewed.
 """
 
 import json
 from pathlib import Path
 
 N = None
-REVIEWED = {6, 10, 15, 27}
+REVIEWED = set(range(1, 31))
 
 
 def e(outcome, measure=N, direction=N):
@@ -27,6 +31,7 @@ def g(
     form=N,
     dose_amount=N,
     dose_unit=N,
+    frequency=N,
     duration_weeks=N,
     population=N,
     effects=(),
@@ -39,6 +44,7 @@ def g(
         "form": form,
         "dose_amount": dose_amount,
         "dose_unit": dose_unit,
+        "frequency": frequency,
         "duration_weeks": duration_weeks,
         "population": population,
         "effects": list(effects),
@@ -62,7 +68,11 @@ ITEMS = [
         D,
         15499,
         "Adding the recommended amount of creatine to your daily regiment will help support your muscle strength, power and recovery from high-intensity exercise.",
-        g(["creatine"], effects=[e("strength", N, SUP), e("power", N, SUP), e("recovery", N, SUP)]),
+        g(
+            ["creatine"],
+            frequency="daily",
+            effects=[e("strength", N, SUP), e("power", N, SUP), e("recovery", N, SUP)],
+        ),
     ),
     (
         D,
@@ -72,7 +82,7 @@ ITEMS = [
             ["creatine"],
             effects=[
                 e("strength", "muscular force", UP),
-                e("endurance", "reps during lifting", UP),
+                e("endurance", "reps", UP),
             ],
         ),
     ),
@@ -82,7 +92,7 @@ ITEMS = [
         "A study from the Journal of American Dietetic Association shows that creatine supplementation enhances muscular performance during high-intensity resistance exercise.",
         g(
             ["creatine"],
-            effects=[e("performance", "muscular performance during resistance exercise", UP)],
+            effects=[e("performance", "resistance exercise", UP)],
             study_cited=True,
         ),
     ),
@@ -239,7 +249,7 @@ ITEMS = [
         D,
         25595,
         "The components in this program help increase your endurance and provide the necessary firepower you need to boost your workouts.",
-        g(effects=[e("endurance", N, UP), e("performance", "workouts", UP)]),
+        g(effects=[e("endurance", N, UP), e("performance", N, UP)]),
     ),
     (
         D,
@@ -266,7 +276,7 @@ ITEMS = [
         D,
         21015,
         "HELPS IMPROVE ATHLETIC PERFORMANCE",
-        g(effects=[e("performance", "athletic performance", UP)]),
+        g(effects=[e("performance", N, UP)]),
     ),
     (
         "curated",
@@ -277,8 +287,9 @@ ITEMS = [
             form="creatine monohydrate",
             dose_amount=5,
             dose_unit="g",
+            frequency="daily",
             duration_weeks=8,
-            effects=[e("strength", "bench press strength", UP)],
+            effects=[e("strength", "bench press", UP)],
         ),
     ),
     (
@@ -290,9 +301,10 @@ ITEMS = [
             form="creatine HCl",
             dose_amount=3,
             dose_unit="g",
+            frequency="daily",
             duration_weeks=4,
             population="female soccer players",
-            effects=[e("speed", "sprint performance", UP)],
+            effects=[e("speed", "sprint", UP)],
         ),
     ),
     (
@@ -337,7 +349,8 @@ ITEMS = [
             form="creatine nitrate",
             dose_amount=750,
             dose_unit="mg",
-            effects=[e("recovery", "recovery between sets", UP)],
+            frequency="per serving",
+            effects=[e("recovery", "between sets", UP)],
         ),
     ),
 ]
@@ -356,7 +369,7 @@ with out.open("w", encoding="utf-8", newline="\n") as f:
                     "provenance": "human_reviewed" if reviewed else "synthetic",
                     "review_status": "reviewed" if reviewed else "draft",
                     "reviewed_by": "Mohamed" if reviewed else None,
-                    "schema_version": "claim-v1",
+                    "schema_version": "claim-v2",
                     "gold": gold,
                 },
                 ensure_ascii=False,

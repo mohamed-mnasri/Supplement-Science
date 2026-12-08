@@ -17,6 +17,8 @@ Queries arrive in four languages over a mostly English corpus; contradicting evi
 
 **C.** Embedding model and serving path confirmed in Phase 3.
 
+**Serving path confirmed 2026-12-08 (M1):** BGE-M3 is served by Ollama (`bge-m3`). Against the reference BAAI/bge-m3 (sentence-transformers, CPU) on 236 texts (209 English DSLD statements, 9 each Arabic, French and Japanese), the vectors were the same: cosine min 0.9999, median 1.0, and 99.3% agreement on each text's 10 nearest neighbours. No separate embedding server is needed. Results: `eval/results/m1/embed_check.json`; script: `eval/bench/embed_check.py`.
+
 ## Trade-offs
 
 One database keeps metadata filtering and joins simple and transactional; pgvector at this corpus size (tens of thousands of chunks) does not need a dedicated engine. Cross-lingual dense retrieval may lose precision on technical terms, which full-text over canonical English terms compensates for.
