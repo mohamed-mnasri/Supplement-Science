@@ -1,5 +1,5 @@
 # dbt owns the staging, intermediate and core schemas (ADR-012).
-# Models arrive in milestone M2; M0 only checks the connection (`dbt debug`).
+# Raw is written by the Python ingest jobs; dbt reads it and builds staging and core.
 name: supsci
 version: "0.1.0"
 config-version: 2
@@ -16,3 +16,10 @@ models:
     staging:
       +schema: staging
       +materialized: view
+    core:
+      +schema: core
+      +materialized: table
+
+seeds:
+  supsci:
+    +schema: staging

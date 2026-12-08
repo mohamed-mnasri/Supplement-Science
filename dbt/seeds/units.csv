@@ -1,0 +1,16 @@
+unit_raw,unit_kind,to_mg
+mg,mass,1
+Gram(s),mass,1000
+g,mass,1000
+mcg,mass,0.001
+IU,activity,
+{Calories},energy,
+Calorie(s),energy,
+kJ,energy,
+mg NE,equivalent,
+mcg RAE,equivalent,
+mg AT,equivalent,
+mcg DFE,equivalent,
+NP,not_provided,
+Not Present,not_provided,
+None,not_provided,

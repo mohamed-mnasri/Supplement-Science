@@ -84,6 +84,29 @@ The interesting part is the second run. The DSLD rate limit is not written down 
 2. **Speed back up gradually** once things go well (after 20 successes in a row, a quarter of the way back to normal). The 3rd run was missing this, so after three early 429s it crawled at 4-5 s per request for 50 minutes. That's fixed and tested now.
 
 Notice also what *didn't* happen: the 12 refused labels didn't crash the run. They went to `app.failed_record` with the error, and the other 488 carried on. That's section 4 working.
+## Part 2: from raw JSON to clean tables (dbt)
+
+Now dbt reads `raw.dsld_label` and builds tables anyone can query with plain SQL. You can see the files in `dbt/`:
+
+| Step | Files | What it does |
+| --- | --- | --- |
+| Seeds | `dbt/seeds/*.csv` | Small lookup tables kept in the repository: units (mg, Gram(s), mcg and how to convert them to mg), serving units ("Veg. Capsule(s)" means capsule), ingredient synonyms (which DSLD groups count as creatine) and creatine forms ("Con-Cret" is creatine HCl) |
+| Staging (views) | `models/staging/stg_dsld__*.sql` | Unpack the JSON into columns: one row per label version, per ingredient line (including lines nested inside blends), per statement, per serving size. `contacts` is never selected, so personal data stays in `raw` |
+| Core (tables) | `models/core/*.sql` | What the app reads: `core.label_version`, `core.label_ingredient` (with `amount_mg`), `core.label_statement` |
+| Tests | `models/core/schema.yml`, `macros/tests.sql` | 24 checks run on every build: IDs unique and present, every ingredient points to a label that exists, only known units and serving units, amounts in mg between 0 and 200 g, exactly one current version per label |
+
+Run it yourself: `uv run supsci dbt build`. It takes about 4 seconds and should end with `PASS=35 ERROR=0`.
+
+**What the data looks like now** (500 labels):
+
+- 490 of the 500 labels list creatine, in 662 ingredient lines. The typical amount per serving: median 5,000 mg (10% of lines are at 750 mg or less).
+- 1,801 ingredient lines are in mass units and convert to mg. 450 are "NP" (not provided): the amount is hidden inside a proprietary blend, a real limit of these labels that we keep visible (`amount_disclosed = false`) instead of guessing. 137 are calories, 12 IU, 3 "equivalents" (mg NE and so on), and none of those is converted.
+- Creatine forms found: monohydrate (352 lines), HCl (93), magnesium chelate (31), citrate (24) and 10 others. 46 lines just say "Creatine".
+- 2,160 "General Statements": the marketing text where claims live, ready for the claim extractor from M1.
+
+**Checking the conversion (M2 acceptance):** `eval/data/check_units.py` picks 100 random ingredient lines and recomputes each amount straight from the raw JSON in Python, separately from the dbt SQL. Result: **0 disagreements in 100** (71 converted to mg, 29 correctly left empty: hidden blends, calories, "less than" amounts). The sheet is `eval/data/unit_check_m2.csv` if you want to look through it yourself.
+
+Two things the first build caught, fixed in the seeds: a unit written as the word "None" (with amount 0, which really means not provided), and creatine forms I hadn't listed (citrate, phosphate, malate, and "Magna Power" with a space). This is why seeds live in plain CSV files: fixing a mapping is a one-line change, and dbt rebuilds everything in seconds.
 ## Warm-up questions
 
 1. Why do we keep `raw` exactly as the source sent it, even though it's messy?
@@ -93,6 +116,6 @@ Notice also what *didn't* happen: the 12 refused labels didn't crash the run. Th
 
 ## Your part in M2 (queued)
 
-1. **Write the unit conversion table and function** for label amounts: mg, g, mcg convert to mg; IU stays unknown. (After part 1, once you've seen real amounts.)
+1. **Review the unit table** dbt/seeds/units.csv against the 100-line check sheet eval/data/unit_check_m2.csv, then **write a Python function** 	o_mg(amount, unit) in src/supsci/domain/units.py that gives the same answers (mg, g, mcg convert; IU, calories and NP return None), with a test.
 2. **Write one dbt test.**
 3. **Decide the chunk size** with me, after looking at real chunks.

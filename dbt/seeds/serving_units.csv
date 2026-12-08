@@ -1,0 +1,20 @@
+unit_raw,serving_unit,to_mg
+Gram(s),gram,1000
+mg,milligram,1
+Capsule(s),capsule,
+Vegetarian Capsule(s),capsule,
+Veg. Capsule(s),capsule,
+Vegetable Capsule(s),capsule,
+Tablet(s),tablet,
+White Tablet(s),tablet,
+Chewable Tablet(s),tablet,
+Caplet(s),tablet,
+White Caplet(s),tablet,
+Soft Chew(s),chew,
+Scoop(s),scoop,
+Measuring Spoon(s),scoop,
+tsp,teaspoon,
+Teaspoon(s),teaspoon,
+Level Teaspoon(s),teaspoon,
+Tbsp,tablespoon,
+mL,millilitre,

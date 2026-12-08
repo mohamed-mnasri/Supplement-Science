@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Written only by the ingest jobs (Python); append-only, one row per record version.
+    tables:
+      - name: dsld_label
+        description: One row per distinct version of a DSLD label (unique dsld_id + content_hash).
+        columns:
+          - name: raw_id
+            tests: [unique, not_null]
+          - name: payload
+            description: The label JSON exactly as the DSLD API returned it. Contains `contacts` (personal data), which no model may select.
