@@ -25,7 +25,7 @@ class FakeDsld:
     def search_ids(self, query: str, limit: int) -> Iterator[int]:
         yield from list(self.labels)[:limit]
 
-    def get_label(self, dsld_id: int) -> dict[str, Any]:
+    def get_label(self, dsld_id: int) -> dict[str, Any] | None:
         if dsld_id in self.broken:
             raise ValueError("malformed")
         return self.labels[dsld_id]

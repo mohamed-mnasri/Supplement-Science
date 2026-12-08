@@ -10,6 +10,13 @@ models:
         tests: [not_null]
       - name: content_hash
         tests: [not_null]
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('product')
+                field: product_id
       - name: serving_unit
         tests:
           - accepted_values:
@@ -42,6 +49,40 @@ models:
               arguments:
                 min_value: 0
                 max_value: 200000
+
+  - name: product
+    description: One row per product, a group of NIH same-product linked labels.
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: link_basis
+        tests:
+          - accepted_values:
+              arguments:
+                values: [nih_same_product_links, single_label]
+
+  - name: formulation_change
+    description: Detected differences between consecutive labels of a product; all start as detected.
+    columns:
+      - name: formulation_change_id
+        tests: [unique, not_null]
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('product')
+                field: product_id
+      - name: change_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [ingredient_added, ingredient_removed, amount, form, serving]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [detected, confirmed, rejected]
 
   - name: label_statement
     columns:

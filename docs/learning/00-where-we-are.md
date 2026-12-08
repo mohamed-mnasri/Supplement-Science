@@ -222,7 +222,7 @@ Updated at the end of every milestone. Each milestone has its own lesson in this
 | Phases 0-5 | Goals, real-data check, design, laptop setup, the build plan | This guide |
 | M0 Skeleton | An empty but working project: Python package with a `supsci` command, a database container on port 55432 with pgvector switched on, the first migration, a dbt connection, tests, and automatic checks on GitHub | [01-m0-skeleton.md](01-m0-skeleton.md) |
 | M1 Model benchmark | Three local AI models tested on 30 real creatine claims. qwen3.5:4b invents the fewest facts; the laptop GPU hits 80 °C in minutes at full speed, so long jobs run half on the CPU. Then a clearer prompt plus a small clean-up step raised the score from 0.79 to 0.89, measured one change at a time | [02-m1-models.md](02-m1-models.md) |
-| M2 Creatine data (in progress) | Part 1: a polite client for the NIH label database (waits between requests, retries with growing pauses), a `raw` table that stores each label exactly as sent with a fingerprint (content hash), and job tables so a crashed run resumes where it stopped. Running the import twice adds nothing the second time. Part 2: dbt turns the raw JSON into clean tables (labels, ingredients with amounts in mg, statements), checked by 24 tests and a 100-line hand check with 0 errors | [03-m2-data.md](03-m2-data.md) |
+| M2 Creatine data (in progress) | Part 1: a polite client for the NIH label database (waits between requests, retries with growing pauses), a `raw` table that stores each label exactly as sent with a fingerprint (content hash), and job tables so a crashed run resumes where it stopped. Running the import twice adds nothing the second time. Part 2: dbt turns the raw JSON into clean tables (labels, ingredients with amounts in mg, statements), checked by 24 tests and a 100-line hand check with 0 errors. Part 3: labels grouped into 285 products using NIH's same-product links, with possible formula changes detected between versions (each waits for a person to confirm it) | [03-m2-data.md](03-m2-data.md) |
 
 ### How to see M0 working on your laptop
 
@@ -285,6 +285,8 @@ Every new term from every milestone lands here, in plain words. Grouped by topic
 | PostgreSQL | Our database |
 | pgvector | Add-on that lets PostgreSQL store embeddings and find the closest ones |
 | Schema | A folder inside the database grouping related tables (`raw`, `app`, `eval`, `staging`, `core`) |
+| Connected component | A group of items joined by links, directly or through other items. We use it to group label versions into products |
+| Recursive query | A SQL query that repeats itself on its own results until nothing new appears, for example following links step by step |
 | Raw layer | Data stored exactly as the source sent it, never edited, so cleaning can be redone without downloading again |
 | Idempotent | Running it twice gives the same result as running it once: the second run adds nothing |
 | Content hash | A fingerprint of a record (SHA-256). Same content, same fingerprint; one changed character, a different one |

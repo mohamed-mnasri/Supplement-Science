@@ -84,3 +84,8 @@ def test_spacing_recovers_after_a_success_streak() -> None:
     for _ in range(40):
         client.get_json("/x")
     assert client.min_interval == 4.0 * 0.75 * 0.75
+
+
+def test_label_no_longer_served_returns_none() -> None:
+    client, _ = make_client(lambda r: httpx.Response(200, json=[]))
+    assert DsldClient(client).get_label(1) is None

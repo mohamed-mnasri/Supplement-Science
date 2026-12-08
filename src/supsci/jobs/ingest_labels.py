@@ -17,6 +17,26 @@ from supsci.jobs import queue
 from supsci.sources.dsld import SOURCE_VERSION, DsldClient, content_hash
 
 JOB_NAME = "ingest-labels"
+MAX_LINKED_ROUNDS = 3
+SAME_PRODUCT_LINKS = ("Package size difference, same product", "Image difference, same product")
+
+MISSING_LINKED = text(
+    """
+    SELECT DISTINCT (r ->> 'labelId') AS id
+    FROM raw.dsld_label AS l
+    CROSS JOIN LATERAL jsonb_array_elements(l.payload -> 'labelRelationships') AS r
+    WHERE r ->> 'type' = ANY(:types)
+      AND NOT EXISTS (
+          SELECT 1 FROM raw.dsld_label AS x WHERE x.dsld_id = (r ->> 'labelId')::int
+      )
+    """
+)
+
+
+def missing_linked_ids(conn: Connection) -> list[str]:
+    rows = conn.execute(MISSING_LINKED, {"types": list(SAME_PRODUCT_LINKS)}).scalars()
+    return [str(r) for r in rows]
+
 
 UPSERT = text(
     """
@@ -57,11 +77,12 @@ def run_ingest_labels(
     limit: int = 500,
     *,
     resume: bool = False,
+    with_linked: bool = False,
     client: DsldClient | None = None,
     progress: Callable[[str], None] = lambda _msg: None,
 ) -> dict[str, Any]:
     dsld = client or DsldClient()
-    params = {"query": query, "limit": limit}
+    params = {"query": query, "limit": limit, "with_linked": with_linked}
     with engine.begin() as conn:
         run_id = queue.latest_unfinished_run(conn, JOB_NAME) if resume else None
         resumed = run_id is not None
@@ -76,15 +97,24 @@ def run_ingest_labels(
         progress(f"resuming run {run_id}")
 
     done = 0
+    linked_rounds = 0
     while True:
         with engine.begin() as conn:
             key = queue.claim_next(conn, run_id)
+            if key is None and with_linked and linked_rounds < MAX_LINKED_ROUNDS:
+                # Also fetch the other versions of the same products (NIH links), so product
+                # history is complete. Repeat, since a new label can link to further labels.
+                linked_rounds += 1
+                added = queue.add_items(conn, run_id, missing_linked_ids(conn))
+                if added:
+                    progress(f"run {run_id}: {added} linked same-product labels added")
+                key = queue.claim_next(conn, run_id)
         if key is None:
             break
         try:
             label = dsld.get_label(int(key))
             with engine.begin() as conn:
-                outcome = store_label(conn, run_id, label)
+                outcome = "not_found" if label is None else store_label(conn, run_id, label)
                 queue.finish_item(conn, run_id, key, outcome)
         except Exception as exc:  # one bad record must not stop the run
             with engine.begin() as conn:
