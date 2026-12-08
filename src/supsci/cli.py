@@ -84,13 +84,18 @@ def ingest_labels(
 def ingest_articles(
     limit: int = typer.Option(1000, help="Maximum articles to check."),
     resume: bool = typer.Option(False, help="Continue the latest unfinished run."),
+    ingredient: str = typer.Option("creatine", help="Ingredient key (see supsci.ingredients)."),
 ) -> None:
-    """Copy CC BY / CC0 creatine research articles (metadata + JATS XML) into raw.pmc_article."""
+    """Copy CC BY / CC0 research articles (metadata + JATS XML) into raw.pmc_article."""
     from supsci.jobs.ingest_articles import run_ingest_articles
 
     engine = create_engine(get_settings().database_url)
     stats = run_ingest_articles(
-        engine, limit=limit, resume=resume, progress=lambda m: typer.echo(m, err=True)
+        engine,
+        limit=limit,
+        resume=resume,
+        ingredient=ingredient,
+        progress=lambda m: typer.echo(m, err=True),
     )
     typer.echo(json.dumps(stats))
 
@@ -100,6 +105,7 @@ def screen_articles(
     model: str = typer.Option("qwen3.5:4b", help="Ollama model for the relevance check."),
     limit: int = typer.Option(2000, help="Maximum articles to screen in this run."),
     num_gpu: int = typer.Option(18, help="GPU layers (batch profile, ADR-025); -1 = all."),
+    ingredient: str = typer.Option("creatine", help="Ingredient key (see supsci.ingredients)."),
 ) -> None:
     """Screen stored articles: rules first, then the local LLM reads title and abstract."""
     from supsci.jobs.screen_articles import run_screen_articles
@@ -110,6 +116,7 @@ def screen_articles(
         model=model,
         limit=limit,
         num_gpu=None if num_gpu < 0 else num_gpu,
+        ingredient=ingredient,
         progress=lambda m: typer.echo(m, err=True),
     )
     typer.echo(json.dumps(counts))

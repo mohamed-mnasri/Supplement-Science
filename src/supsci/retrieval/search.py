@@ -18,14 +18,18 @@ CANDIDATES = 50  # taken from each list before fusing
 
 _FILTERS = """
     c.chunker_version = :cv
-    AND s.relevant AND s.screener_version = :screener
+    AND EXISTS (
+        SELECT 1 FROM app.article_screening AS s
+        WHERE s.pmcid = c.pmcid AND s.content_hash = c.content_hash AND s.relevant
+          AND s.screener_version = :screener
+          AND (CAST(:ingredient AS text) IS NULL OR s.ingredient = :ingredient)
+          AND (NOT :human_only OR NOT (s.evidence_tags && ARRAY['animal', 'in_vitro']))
+    )
     AND NOT coalesce(a.is_retracted, false)
-    AND (NOT :human_only OR NOT (s.evidence_tags && ARRAY['animal', 'in_vitro']))
 """
 
 _FROM = """
     FROM app.chunk AS c
-    JOIN app.article_screening AS s ON s.pmcid = c.pmcid AND s.content_hash = c.content_hash
     JOIN core.article AS a ON a.pmcid = c.pmcid AND a.content_hash = c.content_hash
 """
 
@@ -58,11 +62,13 @@ DENSE = text(
 DETAILS = text(
     """
     SELECT c.chunk_id, c.pmcid, c.kind, c.section_path, c.text, a.title, a.pub_year,
-           s.evidence_tags
+           coalesce((SELECT array_agg(DISTINCT t) FROM app.article_screening AS s,
+                     unnest(s.evidence_tags) AS t
+                     WHERE s.pmcid = c.pmcid AND s.content_hash = c.content_hash
+                       AND s.screener_version = :screener), '{}') AS evidence_tags
     FROM app.chunk AS c
     JOIN core.article AS a ON a.pmcid = c.pmcid AND a.content_hash = c.content_hash
-    JOIN app.article_screening AS s ON s.pmcid = c.pmcid AND s.content_hash = c.content_hash
-    WHERE c.chunk_id = ANY(:ids) AND s.screener_version = :screener
+    WHERE c.chunk_id = ANY(:ids)
     """
 )
 
@@ -81,15 +87,25 @@ class Hit:
     ranks: dict[str, int] = field(default_factory=lambda: dict[str, int]())
 
 
-def _params(human_only: bool, screener: str) -> dict[str, object]:
-    return {"cv": CHUNKER_VERSION, "screener": screener, "human_only": human_only}
+def _params(human_only: bool, screener: str, ingredient: str | None = None) -> dict[str, object]:
+    return {
+        "cv": CHUNKER_VERSION,
+        "screener": screener,
+        "human_only": human_only,
+        "ingredient": ingredient,
+    }
 
 
 def fulltext_ids(
-    conn: Connection, query: str, n: int, human_only: bool = False, screener: str = "screen-v2"
+    conn: Connection,
+    query: str,
+    n: int,
+    human_only: bool = False,
+    screener: str = "screen-v2",
+    ingredient: str | None = None,
 ) -> list[int]:
-    rows = conn.execute(FULLTEXT, {"q": query, "n": n, **_params(human_only, screener)})
-    return [r.chunk_id for r in rows]
+    params = {"q": query, "n": n, **_params(human_only, screener, ingredient)}
+    return [r.chunk_id for r in conn.execute(FULLTEXT, params)]
 
 
 def dense_ids(
@@ -98,10 +114,11 @@ def dense_ids(
     n: int,
     human_only: bool = False,
     screener: str = "screen-v2",
+    ingredient: str | None = None,
 ) -> list[int]:
     v = "[" + ",".join(f"{x:.7g}" for x in vector) + "]"
-    rows = conn.execute(DENSE, {"v": v, "n": n, **_params(human_only, screener)})
-    return [r.chunk_id for r in rows]
+    params = {"v": v, "n": n, **_params(human_only, screener, ingredient)}
+    return [r.chunk_id for r in conn.execute(DENSE, params)]
 
 
 def search(
@@ -113,15 +130,16 @@ def search(
     human_only: bool = False,
     screener: str = "screen-v2",
     vector: list[float] | None = None,
+    ingredient: str | None = None,
 ) -> list[Hit]:
     """Top-k chunks for a query. mode: "hybrid", "fulltext" or "dense" (the two baselines)."""
     lists: dict[str, list[int]] = {}
     if mode in ("hybrid", "fulltext"):
-        lists["fulltext"] = fulltext_ids(conn, query, CANDIDATES, human_only, screener)
+        lists["fulltext"] = fulltext_ids(conn, query, CANDIDATES, human_only, screener, ingredient)
     if mode in ("hybrid", "dense"):
         if vector is None:
             vector = embed(EMBED_MODEL, [query])[0]
-        lists["dense"] = dense_ids(conn, vector, CANDIDATES, human_only, screener)
+        lists["dense"] = dense_ids(conn, vector, CANDIDATES, human_only, screener, ingredient)
     if not lists:
         raise ValueError(f"unknown mode {mode!r}")
     fused = rrf(list(lists.values()))[:k]
