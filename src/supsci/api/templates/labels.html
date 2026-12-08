@@ -1,0 +1,11 @@
+<ul class="plain">
+{% for l in labels %}
+  <li>
+    <button class="link" hx-get="/labels/{{ l.dsld_id }}" hx-target="#labels">
+      {{ l.brand_name }} {{ l.full_name }}</button>
+    <span class="small">DSLD {{ l.dsld_id }}, captured {{ l.entry_date }}</span>
+  </li>
+{% else %}
+  <li class="small">No labels with statements match.</li>
+{% endfor %}
+</ul>

@@ -1,0 +1,15 @@
+<p class="small">Statements printed on DSLD label {{ dsld_id }}. Pick one to check it against
+  this label.</p>
+<ul class="plain">
+{% for s in statements %}
+  <li>
+    <form hx-post="/assess" hx-target="#result" hx-indicator="#busy">
+      <input type="hidden" name="claim" value="{{ s }}">
+      <input type="hidden" name="dsld_id" value="{{ dsld_id }}">
+      <button class="link" type="submit">{{ s }}</button>
+    </form>
+  </li>
+{% else %}
+  <li class="small">This label has no statements.</li>
+{% endfor %}
+</ul>

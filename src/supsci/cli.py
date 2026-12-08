@@ -193,6 +193,14 @@ def assess(
 
 
 @app.command()
+def serve(port: int = typer.Option(8000, help="Port on localhost.")) -> None:
+    """Run the web page at http://127.0.0.1:<port>."""
+    import uvicorn
+
+    uvicorn.run("supsci.api.app:app", host="127.0.0.1", port=port)
+
+
+@app.command()
 def doctor() -> None:
     """Check that the database is reachable and pgvector is installed."""
     engine = create_engine(get_settings().database_url)
