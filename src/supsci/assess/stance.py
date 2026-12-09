@@ -12,14 +12,17 @@ from pydantic import BaseModel, Field, ValidationError
 from supsci.domain.checks import quote_found
 from supsci.llm.ollama import chat
 
-STANCE_VERSION = "stance-v1"
+STANCE_VERSION = "stance-v2"
 
 SYSTEM = """You check one claim about a supplement against one passage from a research paper.
 Answer with JSON only.
-- stance: "supports" if the passage reports results showing the claimed effect; "contradicts" if
-  it reports results showing no effect or the opposite; "neutral" if it is about the topic but
-  reports no result for this effect (background, methods, mechanisms, recommendations without
-  data); "not_relevant" if it is about something else.
+- stance: "supports" if the passage reports results that agree with what the claim says;
+  "contradicts" if its results disagree with it. Usually the claim says there is an effect, so a
+  result showing no effect or the opposite contradicts it. If the claim itself says there is no
+  difference (for example "equal gains with and without the supplement"), a result showing no
+  difference supports it and a result showing a clear effect contradicts it.
+  "neutral" if it is about the topic but reports no result for this effect (background,
+  methods, mechanisms, recommendations without data); "not_relevant" if it is about something else.
 - Judge the effect claimed, not the product. A passage on creatine monohydrate can support a
   claim about creatine.
 - quote: copy the one sentence from the passage that best shows the stance, word for word.

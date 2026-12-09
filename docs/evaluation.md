@@ -42,9 +42,30 @@ Each item also records `origin` (`dsld`, `user`, `curated`, `synthetic`), `ingre
 
 Pooling (judging the union of top results from every system) keeps retrieval judgements fair to systems that did not exist when the set was first labelled; unjudged passages found later are judged before scores are compared.
 
-### 2.4 Labelling guide (written in M4)
+### 2.4 Labelling guide (guide v1, 2026-12-09)
 
-The guide fixes, with examples: what counts as an assessable claim; how to fill each structured field and when to leave it unknown; relevance grades (0 off-topic, 1 related but not about this claim, 2 directly tests this claim); stance labels (supports, contradicts, inconclusive, indirect, irrelevant); how to pick the expected verdict from the rule table. Changes to the guide bump `guide_version`.
+**Assessable claim.** A claim is assessable when it names (or its label implies) an ingredient and at least one effect a study could measure: strength, power, lean mass, a symptom, absorption. Quality, brand and research-volume statements ("Pharmaceutical Grade", "the most researched form", "RESULTS... PERIOD!") are not: expected verdict **Unable to assess**.
+
+**Structured fields.** Follow the claim-v2 schema in `src/supsci/assess/claims.py`. Fill a field only from words in the claim; leave it null when the claim does not say it (a label's dose is not the claim's dose unless the claim states it).
+
+**Relevance grades** (retrieval sets): 0 off-topic; 1 about the ingredient and the outcome but does not test this claim (background, other population, mechanism only); 2 directly tests this claim. The v0 retrieval set is judged per article with 0/1; passage-level 0-2 grades replace it in a later version.
+
+**Stance labels:** supports, contradicts, neutral (on topic, no result for this effect), not_relevant. Stance is relative to what the claim says: for a claim that there is no difference, a null result supports it.
+
+**Expected verdict.** Judge the claim against the published human evidence, not against what the library happens to hold, then apply the product conditions the rule table applies:
+
+| Situation | Expected verdict |
+| --- | --- |
+| No checkable effect | Unable to assess |
+| Consistent human evidence for the effect, product within studied conditions (creatine monohydrate, 3 g or more per serving, or no product) | Supported |
+| Evidence supports the effect, but the product is outside studied conditions (under 3 g, a form without its own trials) or the claim states a magnitude far above typical results | Conditional support |
+| Several human studies disagree, or a claim bundles a supported effect with an unsupported one | Mixed |
+| Several human studies find no effect or the opposite | Contradicted |
+| No trials, one small trial, or industry data only | Insufficient evidence |
+
+References used for creatine: the ISSN position stand (Kreider et al., 2017) and the review of common questions and misconceptions (Antonio et al., 2021), plus the trials named in each item's rationale.
+
+**Provenance of v1 labels.** `claims_creatine_v1.jsonl` has 78 claims: the 30 M1 benchmark claims (structured fields reviewed by Mohamed; dev only) and 48 new ones (25 from DSLD creatine labels, 23 written to cover every verdict). All expected verdicts are `ai_drafted` (Claude, from the guide above), so suite results are marked provisional until they are reviewed. 20 new items form the frozen split (seed 20261209, stratified by expected verdict).
 
 ## 3. Metrics
 
@@ -87,7 +108,16 @@ Small sets give wide uncertainty, so every rate is reported with its count (for 
 
 ## 5. Targets
 
-Not set. Provisional numbers from scope (85% Recall@10, 85% extraction F1, 95% citation correctness) are reviewed after M4 baselines, and the approved targets are recorded here with the date and dataset version.
+Proposed 2026-12-09 from the M4 baselines below (dataset `claims_creatine_v1`, `retrieval_creatine_v0`), approved under Mohamed's standing delegation and open to his revision. Scored on the frozen split; a later milestone meets a target when the lower end of its 95% interval clears the number, or explains why not.
+
+| Metric | Baseline (M4) | Target |
+| --- | --- | --- |
+| Verdict accuracy (frozen) | 11/20 = 0.55 | 0.70 |
+| Abstention recall (Insufficient / Unable to assess) | 1/5 frozen, 4/13 dev | 0.60 |
+| Citation correctness (quote found verbatim) | 0.89 frozen, 0.90 dev | 0.95 |
+| Numeric consistency of explanations | 1.00 | stays 1.00 |
+| Extraction field F1 (dev, 30 claims) | 0.90 | stays at least 0.85 |
+| Retrieval Recall@10 (hybrid, article level) | 0.68 | 0.80 |
 
 ## 6. Reporting
 
@@ -210,3 +240,22 @@ These verdicts are not yet compared with labelled answers (that is M4), so this 
 - **"No difference" claims are read backwards.** A label quoting a trial that found equal gains with and without the product (m1-13) came out Contradicted: passages agreeing that there was no effect were labelled as contradicting it. Claims whose direction is `no_difference` need their stance flipped or a separate rule.
 
 The LLM-alone baseline gives a similar spread of verdicts but disagrees with the rules on 11 of 20 claims and gives no trace of why, which is the case for keeping the decision in code.
+
+### M4 harness baselines (2026-12-09)
+
+`supsci evaluate --suite <extraction|retrieval|verdict> --split <dev|frozen>`; results in `eval/results/<suite>/latest-<split>.json` and the `eval.run` table. Expected verdicts are `ai_drafted` (section 2.4), so these numbers are provisional until reviewed.
+
+| Suite | Split | Result |
+| --- | --- | --- |
+| Retrieval, hybrid | dev (12 questions) | Recall@5 0.47, Recall@10 0.68, precision@10 0.56, nDCG@10 0.80 |
+| Retrieval, dense only | dev | Recall@10 0.63, nDCG@10 0.83 |
+| Retrieval, full-text only | dev | Recall@10 0.26, nDCG@10 0.28 |
+| Extraction, LLM | dev (30) | field F1 0.90 (P 0.90, R 0.90) |
+| Extraction, rules | dev (30) | field F1 0.68 |
+| Verdict | frozen (20) | accuracy 11/20 = 0.55 (0.34-0.74); abstention recall 1/5; citation correctness 149/168 = 0.89; numeric consistency 20/20 |
+| Verdict | dev (58) | accuracy 26/58 = 0.45 (0.33-0.58); abstention recall 4/13; citation correctness 427/472 = 0.90; numeric consistency 58/58 |
+
+**Where verdicts go wrong (dev).** 11 of 29 Supported claims came out Mixed: the counter query brings in null results from small or off-target trials, and one of those per side is enough for V5. 5 of 9 Insufficient-evidence claims came out Contradicted: for claims like "creatine HCl is absorbed better" or "creatine causes hair loss", passages showing no general harm or no difference are counted as direct evidence against a claim no trial actually tested. 3 Conditional-support claims came out Contradicted for the same reason. The next tuning step (dev only) is to weigh study relevance (grade 2 vs 1) before counting a passage, and to require the contradicting studies to test the same comparison.
+
+**Repeatability.** Retrieval and all scoring are deterministic. Two extraction runs on the same code and data differed on one field of one item (F1 0.895 vs 0.897): Ollama at temperature 0 is not bit-exact on the GPU. Requests now also fix `seed`; LLM suites are compared with a tolerance of one item.
+

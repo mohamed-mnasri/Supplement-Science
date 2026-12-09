@@ -79,6 +79,9 @@ def _queries(claim: dict[str, Any], text_: str, ingredient: str) -> tuple[str, s
         (e.get("measure") or e.get("outcome") or "").replace("_", " ") for e in effects
     ).strip()
     support = f"{ingredient} supplementation {topic}. {text_}".strip()
+    if effects and all(e.get("direction") == "no_difference" for e in effects):
+        # The claim says "no effect": the opposite evidence is a study that found one.
+        return support, f"{ingredient} supplementation improved {topic or text_}"
     counter = f"{ingredient} supplementation had no effect on {topic or text_}"
     return support, counter
 
@@ -131,15 +134,17 @@ def assess(
     ingredients = claim.get("ingredients") or (["creatine"] if label else [])
     form = claim.get("form") or (label or {}).get("creatine_form")
     assessable = bool(ingredients) and bool(claim.get("effects"))
+    # Only ingredients in the registry have screened studies; searching the whole library for
+    # another one finds papers about something else (a digestive-enzyme claim met protein papers).
+    library_key = _ingredient_key(ingredients[0]) if ingredients else None
+    covered = library_key is not None
 
     passages: list[dict[str, Any]] = []
-    if assessable:
+    if assessable and covered:
         support_q, counter_q = _queries(claim, claim_text, ingredients[0])
         seen: set[int] = set()
         for q in (support_q, counter_q):
-            for hit in search(
-                conn, q, k=PER_QUERY + len(seen), ingredient=_ingredient_key(ingredients[0])
-            ):
+            for hit in search(conn, q, k=PER_QUERY + len(seen), ingredient=library_key):
                 if hit.chunk_id in seen or len(passages) >= 2 * PER_QUERY:
                     continue
                 seen.add(hit.chunk_id)
@@ -168,7 +173,7 @@ def assess(
         )
         if i
     ]
-    v = decide(assessable, articles, issues)
+    v = decide(assessable, articles, issues, covered=covered or not assessable)
     a = Assessment(
         claim_text=claim_text,
         claim=claim,
@@ -185,7 +190,7 @@ def assess(
             "extractor": extractor,
             "model": model,
             "stance": STANCE_VERSION,
-            "verdict_table": "v1",
+            "verdict_table": "v2",
         },
     )
     if explain:

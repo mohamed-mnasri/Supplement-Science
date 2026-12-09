@@ -52,3 +52,17 @@ def test_quote_and_number_checks() -> None:
     assert not quote_found("improved", passage)  # too short to count as evidence
     assert unsupported_numbers("Gains of 6.85 kg in 3 studies.", [passage, "3"]) == set()
     assert unsupported_numbers("A 40% gain.", [passage]) == {"40"}
+
+
+def test_ingredient_outside_library_is_insufficient() -> None:
+    articles = {"a": ("contradicts", True), "b": ("contradicts", True)}
+    v = decide(True, articles, [], covered=False)
+    assert (v.label, v.rule) == ("Insufficient evidence", "V0b")
+
+
+def test_no_difference_claim_searches_for_an_effect() -> None:
+    from supsci.assess.pipeline import _queries  # pyright: ignore[reportPrivateUsage]
+
+    claim = {"effects": [{"outcome": "strength", "measure": None, "direction": "no_difference"}]}
+    _, counter = _queries(claim, "equal gains", "creatine")
+    assert counter == "creatine supplementation improved strength"

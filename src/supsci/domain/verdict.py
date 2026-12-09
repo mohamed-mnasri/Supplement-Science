@@ -1,4 +1,4 @@
-"""Verdict decision table v1 (ADR-014: the LLM labels passages, this code picks the verdict).
+"""Verdict decision table v2 (ADR-014: the LLM labels passages, this code picks the verdict).
 
 Input is counted per article, not per passage, so one long paper cannot outvote three short ones.
 Only human studies count towards the verdict; animal and in vitro studies are reported as
@@ -8,6 +8,7 @@ the rule trace shown with every verdict.
 | Rule | When (s = supporting human articles, c = contradicting) | Verdict |
 | --- | --- | --- |
 | V0 | the claim has no ingredient or no effect to check | Unable to assess |
+| V0b | the claimed ingredient has no studies in the library | Insufficient evidence |
 | V1 | s + c = 0 | Insufficient evidence |
 | V2 | s >= 2 and s >= 2c, applicability issues found | Conditional support |
 | V3 | s >= 2 and s >= 2c | Supported |
@@ -63,7 +64,12 @@ def article_stances(passages: list[tuple[str, str, bool]]) -> dict[str, tuple[st
     return result
 
 
-def decide(assessable: bool, articles: dict[str, tuple[str, bool]], issues: list[str]) -> Verdict:
+def decide(
+    assessable: bool,
+    articles: dict[str, tuple[str, bool]],
+    issues: list[str],
+    covered: bool = True,
+) -> Verdict:
     s = sum(1 for stance, human in articles.values() if human and stance == "supports")
     c = sum(1 for stance, human in articles.values() if human and stance == "contradicts")
     indirect = sum(1 for stance, human in articles.values() if not human and stance != "neutral")
@@ -73,6 +79,10 @@ def decide(assessable: bool, articles: dict[str, tuple[str, bool]], issues: list
 
     if not assessable:
         return verdict(UNABLE, "V0", "the claim names no ingredient or no effect to check")
+    if not covered:
+        return verdict(
+            INSUFFICIENT, "V0b", "the research library has no studies of this ingredient"
+        )
     if s + c == 0:
         return verdict(INSUFFICIENT, "V1", "no human study found that addresses the claim")
     if s >= 2 and s >= 2 * c:

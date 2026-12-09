@@ -1,0 +1,43 @@
+{
+  "code_commit": "e94e19c",
+  "dataset": "retrieval_creatine_v0.jsonl",
+  "dataset_hash": "7beac5b6ae54855e637b43fd74224ffd85a4abe94e40dd9b366b58188fc25fd5",
+  "label_provenance": {
+    "ai_drafted": 12
+  },
+  "limit": null,
+  "provisional": true,
+  "run_id": 2,
+  "scores": {
+    "dense": {
+      "ndcg_at_10": 0.833,
+      "precision_at_10": 0.6,
+      "recall_at_10": 0.634,
+      "recall_at_5": 0.491,
+      "unjudged_articles": 0
+    },
+    "fulltext": {
+      "ndcg_at_10": 0.281,
+      "precision_at_10": 0.233,
+      "recall_at_10": 0.262,
+      "recall_at_5": 0.176,
+      "unjudged_articles": 0
+    },
+    "grain": "article",
+    "hybrid": {
+      "ndcg_at_10": 0.798,
+      "precision_at_10": 0.558,
+      "recall_at_10": 0.675,
+      "recall_at_5": 0.473,
+      "unjudged_articles": 0
+    },
+    "queries": 12
+  },
+  "split": "dev",
+  "started_at": "2026-12-09T11:44:39+00:00",
+  "suite": "retrieval",
+  "suite_version": "m4-v1",
+  "versions": {
+    "embedding": "bge-m3"
+  }
+}
