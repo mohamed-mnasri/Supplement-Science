@@ -190,3 +190,23 @@ v1's main error was cross-product pairs (27 of 40): NIH links chain a brand's pr
 | Hybrid (RRF, k = 60, 50 candidates each) | 0.558 | **0.801** | **0.675** |
 
 Hybrid ranks the relevant articles highest and finds the most of them; dense alone is slightly more precise. Full-text is weak on claim sentences: every passage contains "creatine", and `ts_rank_cd` favours passages that repeat common words, so broad reviews (one on exertional rhabdomyolysis came up for 9 of 12 questions) crowd out specific ones. 12 questions and article-level labels give wide uncertainty; passage-level labels on dev and frozen sets come in M4.
+
+### M3 end to end, 20 label claims (2026-12-09)
+
+`eval/assess/run_m3.py`: the first 20 DSLD dev claims, each checked against its own label, through the full pipeline (qwen3.5:4b at 18 GPU layers, hybrid support and counter retrieval, 10 passages per claim). Library at run time: creatine plus the seven new ingredients (1,214 relevant articles, 30,818 chunks). Full results with traces: `eval/assess/m3_end_to_end.json`.
+
+| Check | Result |
+| --- | --- |
+| Verdicts | Supported 9, Conditional support 4, Contradicted 4, Mixed 3 |
+| Verdicts with a rule trace and a label version | 20 / 20 |
+| Passages labelled | 200 |
+| Stance labels dropped because the quote was not in the passage | 2 |
+| Explanations that failed the number check | 0 |
+| Median time per claim | 125 s |
+| Same model choosing the verdict itself, no rules ("LLM alone") | agrees with the rule table on 9 of 20 |
+
+These verdicts are not yet compared with labelled answers (that is M4), so this run checks the mechanics, not accuracy. Two errors are visible already:
+- **A claim outside the library gets a verdict.** "Digestive Enzyme Blend for 12% Greater Protein Breakdown" came out Contradicted (V4) from three passages about protein, although no study of the enzyme blend was retrieved. The ingredient gate needs to require studies of the claimed ingredient, not only of the topic.
+- **"No difference" claims are read backwards.** A label quoting a trial that found equal gains with and without the product (m1-13) came out Contradicted: passages agreeing that there was no effect were labelled as contradicting it. Claims whose direction is `no_difference` need their stance flipped or a separate rule.
+
+The LLM-alone baseline gives a similar spread of verdicts but disagrees with the rules on 11 of 20 claims and gives no trace of why, which is the case for keeping the decision in code.
