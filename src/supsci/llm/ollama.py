@@ -38,7 +38,8 @@ def chat(
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "stream": False,
-        "options": {"temperature": temperature, "num_ctx": 4096},
+        # A fixed seed with temperature 0 makes repeated runs match as far as the GPU allows.
+        "options": {"temperature": temperature, "num_ctx": 4096, "seed": 0},
     }
     if num_gpu is not None:
         body["options"]["num_gpu"] = num_gpu  # GPU layers; the rest run on the CPU

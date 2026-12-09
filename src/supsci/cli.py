@@ -193,6 +193,28 @@ def assess(
 
 
 @app.command()
+def evaluate(
+    suite: str = typer.Option(..., help="extraction, retrieval or verdict."),
+    split: str = typer.Option("dev", help="dev, frozen or all."),
+    num_gpu: int = typer.Option(18, help="GPU layers; -1 = all."),
+    limit: int | None = typer.Option(None, help="Only the first N items (smoke test)."),
+) -> None:
+    """Run an evaluation suite and store its scores (eval schema + eval/results)."""
+    from supsci.jobs.evaluate import run_suite
+
+    engine = create_engine(get_settings().database_url)
+    record = run_suite(
+        engine,
+        suite,
+        split=split,
+        num_gpu=None if num_gpu < 0 else num_gpu,
+        limit=limit,
+        progress=lambda m: typer.echo(m, err=True),
+    )
+    typer.echo(json.dumps(record["scores"], indent=2))
+
+
+@app.command()
 def serve(port: int = typer.Option(8000, help="Port on localhost.")) -> None:
     """Run the web page at http://127.0.0.1:<port>."""
     import uvicorn

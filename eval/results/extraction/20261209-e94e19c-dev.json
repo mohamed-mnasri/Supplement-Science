@@ -1,0 +1,56 @@
+{
+  "code_commit": "e94e19c",
+  "dataset": "claims_creatine_v1.jsonl",
+  "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
+  "label_provenance": {
+    "ai_drafted": 58
+  },
+  "limit": null,
+  "provisional": true,
+  "run_id": 4,
+  "scores": {
+    "items": 30,
+    "llm": {
+      "field_f1": 0.897,
+      "field_precision": 0.895,
+      "field_recall": 0.9,
+      "tp_fp_fn": [
+        197,
+        23,
+        22
+      ]
+    },
+    "llm_per_field_f1": {
+      "comparator": 0.714,
+      "dose_amount": 1.0,
+      "dose_unit": 1.0,
+      "duration_weeks": 1.0,
+      "effect_directions": 0.885,
+      "effect_size": 0.857,
+      "form": 0.824,
+      "frequency": 1.0,
+      "ingredients": 0.976,
+      "measures": 0.632,
+      "outcomes": 0.923,
+      "population": 0.833,
+      "study_cited": 1.0
+    },
+    "rules": {
+      "field_f1": 0.675,
+      "field_precision": 0.726,
+      "field_recall": 0.63,
+      "tp_fp_fn": [
+        138,
+        52,
+        81
+      ]
+    }
+  },
+  "split": "dev",
+  "started_at": "2026-12-09T11:54:29+00:00",
+  "suite": "extraction",
+  "suite_version": "m4-v1",
+  "versions": {
+    "model": "qwen3.5:4b"
+  }
+}
