@@ -29,7 +29,11 @@ select
     r.unit_raw,
     coalesce(u.unit_kind, case when r.unit_raw is null then 'missing' else 'unknown' end)
         as unit_kind,
-    case when r.operator = '=' then r.amount_raw * u.to_mg end as amount_mg,
+    -- Over 200 g in one serving is a data-entry error (e.g. DSLD 217150 lists 223,007 mg):
+    -- kept as amount_raw, left out of amount_mg.
+    case
+        when r.operator = '=' and r.amount_raw * u.to_mg <= 200000 then r.amount_raw * u.to_mg
+    end as amount_mg,
     r.operator,
     (r.nested_order is not null or r.category = 'blend') as in_blend,
     r.parent_name as blend_name,
