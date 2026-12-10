@@ -3,6 +3,7 @@ Contradicted. Usage: python eval/extra_scores.py eval/results/verdict/latest-dev
 
 import json
 import sys
+from pathlib import Path
 
 GROUP = {
     "Supported": "support",
@@ -40,5 +41,5 @@ def extra(confusion: dict[str, dict[str, int]]) -> dict[str, object]:
 
 if __name__ == "__main__":
     for path in sys.argv[1:]:
-        scores = json.load(open(path, encoding="utf-8"))["scores"]
+        scores = json.loads(Path(path).read_text(encoding="utf-8"))["scores"]
         print(path, scores["verdict_accuracy"]["count"], extra(scores["confusion"]))
