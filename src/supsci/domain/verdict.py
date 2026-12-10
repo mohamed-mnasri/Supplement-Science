@@ -73,6 +73,30 @@ def article_roles(evidence: list[tuple[str, str]]) -> dict[str, str]:
     return result
 
 
+POSITIVE = (SUPPORTED, CONDITIONAL)
+
+
+def combine(parts: list[Verdict]) -> tuple[str, str, str]:
+    """Verdicts of the separate outcomes of one compound claim -> (label, rule, reason).
+
+    "Strength, endurance, recovery, no side effects" is several claims. If some parts hold and
+    others do not, the compound claim is Mixed (partly supported): a supported part cannot hide
+    an unsupported or contradicted one (such as a safety promise).
+    """
+    labels = {p.label for p in parts}
+    if len(labels) == 1:
+        return parts[0].label, "VA1", "every part of the claim got the same verdict"
+    if labels <= set(POSITIVE):
+        return CONDITIONAL, "VA3", "every part has support, some only under conditions"
+    if labels & set(POSITIVE):
+        return MIXED, "VA2", "some parts of the claim are supported and others are not"
+    if CONTRADICTED in labels:
+        return CONTRADICTED, "VA4", "no part is supported and some are contradicted"
+    if MIXED in labels:
+        return MIXED, "VA5", "no part is supported; the evidence on some parts disagrees"
+    return INSUFFICIENT, "VA6", "no part of the claim has enough evidence"
+
+
 def article_stances(passages: list[tuple[str, str, bool]]) -> dict[str, tuple[str, bool]]:
     """(article id, stance, is_human) per passage -> one (stance, is_human) per article (v4 API)."""
     by_article: dict[str, list[str]] = {}

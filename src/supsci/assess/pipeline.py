@@ -29,11 +29,13 @@ from supsci.domain.outcomes import (
     claims_harm,
     outcome_query,
 )
-from supsci.domain.verdict import VERDICT_TABLE, article_roles, decide
+from supsci.domain.verdict import VERDICT_TABLE, Verdict, article_roles, combine, decide
 from supsci.llm.ollama import chat
 from supsci.retrieval.search import search
 
 RETRIEVAL = os.environ.get("SUPSCI_RETRIEVAL", "v2")
+# Atomic claims: judge each claimed outcome separately, then combine (verdict.combine).
+ATOMIC = os.environ.get("SUPSCI_ATOMIC", "0") == "1"
 
 # Section priority (retrieval v2): results and conclusions state findings; introductions and
 # background mostly restate other studies or hypotheses, so they come last.
@@ -123,6 +125,7 @@ class Assessment:
     indirect: int
     issues: list[str]
     codes: list[str] = field(default_factory=lambda: list[str]())
+    parts: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())
     passages: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())
     explanation: str = ""
     explanation_checked: bool = False
@@ -346,6 +349,47 @@ def assess(
         form_claim=form_claim,
         indirect=indirect,
     )
+    parts: list[dict[str, Any]] = []
+    effects_all = claim.get("effects") or []
+    groups = {frozenset(claim_families([e])): e for e in effects_all}
+    if ATOMIC and assessable and covered and not form_claim and len(groups) >= 2:
+        part_verdicts: list[Verdict] = []
+        for fams, e in groups.items():
+            part_roles = article_roles(
+                [
+                    (p["pmcid"], ev.role)
+                    for p in passages
+                    for ev in [
+                        assess_finding(
+                            p.get("finding"),
+                            p.get("quote") or "",
+                            human=p["human"],
+                            pooled=p["pooled"],
+                            claimed=set(fams),
+                            claims_no_difference=e.get("direction") == "no_difference",
+                            claims_harm=claims_harm([e]),
+                        )
+                    ]
+                    if ev.role in ("supports", "contradicts")
+                ]
+            )
+            pv = decide(True, part_roles, issues, reviews=pooled, claim_codes=claim_codes)
+            part_verdicts.append(pv)
+            parts.append(
+                {
+                    "outcome": (e.get("measure") or e.get("outcome") or "").replace("_", " "),
+                    "families": sorted(fams),
+                    "verdict": pv.label,
+                    "rule": pv.rule,
+                    "supporting": pv.supporting,
+                    "contradicting": pv.contradicting,
+                }
+            )
+        label_, rule_, reason_ = combine(part_verdicts)
+        codes_ = sorted({c for pv in part_verdicts for c in pv.codes})
+        v = Verdict(
+            label_, rule_, reason_, v.supporting, v.contradicting, v.indirect, v.issues, codes_
+        )
     a = Assessment(
         claim_text=claim_text,
         claim=claim,
@@ -358,6 +402,7 @@ def assess(
         indirect=v.indirect,
         issues=v.issues,
         codes=v.codes,
+        parts=parts,
         passages=passages,
         versions={
             "extractor": extractor,
@@ -367,6 +412,7 @@ def assess(
             "ontology": ONTOLOGY_VERSION,
             "verdict_table": VERDICT_TABLE,
             "retrieval": RETRIEVAL,
+            "atomic": "on" if ATOMIC else "off",
         },
     )
     if explain:

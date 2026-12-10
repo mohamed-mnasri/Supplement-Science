@@ -39,7 +39,7 @@ def chat(
     schema: dict[str, Any] | None = None,
     temperature: float = 0.0,
     num_gpu: int | None = None,
-    timeout: float = 120.0,
+    timeout: float = 300.0,
 ) -> ChatResult:
     body: dict[str, Any] = {
         "model": model,

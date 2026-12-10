@@ -1,0 +1,97 @@
+{
+  "code_commit": "81e416a",
+  "dataset": "claims_creatine_v1.jsonl",
+  "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
+  "label_provenance": {
+    "ai_drafted": 58
+  },
+  "limit": null,
+  "provisional": true,
+  "run_id": 14,
+  "scores": {
+    "abstention_precision": {
+      "ci95": [
+        0.413,
+        0.827
+      ],
+      "count": "11/17",
+      "value": 0.647
+    },
+    "abstention_recall": {
+      "ci95": [
+        0.578,
+        0.957
+      ],
+      "count": "11/13",
+      "value": 0.846
+    },
+    "citation_correctness": {
+      "ci95": [
+        0.898,
+        0.948
+      ],
+      "count": "404/436",
+      "value": 0.927
+    },
+    "confusion": {
+      "Conditional support": {
+        "Conditional support": 3,
+        "Contradicted": 4
+      },
+      "Contradicted": {
+        "Contradicted": 2,
+        "Insufficient evidence": 3
+      },
+      "Insufficient evidence": {
+        "Insufficient evidence": 8,
+        "Supported": 1
+      },
+      "Mixed": {
+        "Conditional support": 1,
+        "Contradicted": 2,
+        "Supported": 1
+      },
+      "Supported": {
+        "Conditional support": 1,
+        "Insufficient evidence": 3,
+        "Mixed": 3,
+        "Supported": 22
+      },
+      "Unable to assess": {
+        "Conditional support": 1,
+        "Insufficient evidence": 1,
+        "Unable to assess": 2
+      }
+    },
+    "items": 58,
+    "numeric_consistency": {
+      "ci95": [
+        0.0,
+        0.062
+      ],
+      "count": "0/58",
+      "value": 0.0
+    },
+    "verdict_accuracy": {
+      "ci95": [
+        0.509,
+        0.749
+      ],
+      "count": "37/58",
+      "value": 0.638
+    }
+  },
+  "split": "dev",
+  "started_at": "2026-12-10T16:11:30+00:00",
+  "suite": "verdict",
+  "suite_version": "m4-v1",
+  "versions": {
+    "eligibility": "eligibility-v2",
+    "extractor": "llm",
+    "model": "qwen3.5:4b",
+    "ontology": "outcomes-v1",
+    "retrieval": "v1",
+    "stance": "stance-v7",
+    "verdict_table": "v5"
+  }
+}

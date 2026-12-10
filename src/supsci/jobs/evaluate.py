@@ -184,6 +184,8 @@ def run_verdict(
                 "rule": a.rule,
                 "supporting": a.supporting,
                 "contradicting": a.contradicting,
+                "codes": a.codes,
+                "parts": a.parts,
                 "explanation_checked": a.explanation_checked,
                 "passages": [
                     {

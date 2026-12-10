@@ -1,5 +1,5 @@
 {
-  "code_commit": "b36273f",
+  "code_commit": "81e416a",
   "dataset": "claims_creatine_v1.jsonl",
   "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
   "label_provenance": {
@@ -7,45 +7,47 @@
   },
   "limit": null,
   "provisional": true,
-  "run_id": 11,
+  "run_id": 15,
   "scores": {
     "abstention_precision": {
       "ci95": [
-        0.468,
-        0.911
+        0.454,
+        0.883
       ],
-      "count": "9/12",
-      "value": 0.75
+      "count": "10/14",
+      "value": 0.714
     },
     "abstention_recall": {
       "ci95": [
-        0.424,
-        0.873
+        0.497,
+        0.918
       ],
-      "count": "9/13",
-      "value": 0.692
+      "count": "10/13",
+      "value": 0.769
     },
     "citation_correctness": {
       "ci95": [
-        0.898,
-        0.948
+        0.925,
+        0.967
       ],
-      "count": "404/436",
-      "value": 0.927
+      "count": "401/422",
+      "value": 0.95
     },
     "confusion": {
       "Conditional support": {
         "Conditional support": 3,
-        "Contradicted": 4
+        "Contradicted": 2,
+        "Insufficient evidence": 1,
+        "Mixed": 1
       },
       "Contradicted": {
-        "Contradicted": 3,
-        "Insufficient evidence": 2
+        "Contradicted": 2,
+        "Insufficient evidence": 2,
+        "Supported": 1
       },
       "Insufficient evidence": {
-        "Contradicted": 2,
-        "Insufficient evidence": 6,
-        "Mixed": 1
+        "Insufficient evidence": 7,
+        "Supported": 2
       },
       "Mixed": {
         "Conditional support": 1,
@@ -53,14 +55,13 @@
         "Supported": 1
       },
       "Supported": {
-        "Conditional support": 3,
-        "Contradicted": 2,
+        "Conditional support": 1,
         "Insufficient evidence": 1,
         "Mixed": 1,
-        "Supported": 22
+        "Supported": 26
       },
       "Unable to assess": {
-        "Contradicted": 1,
+        "Conditional support": 1,
         "Insufficient evidence": 1,
         "Unable to assess": 2
       }
@@ -76,21 +77,25 @@
     },
     "verdict_accuracy": {
       "ci95": [
-        0.492,
-        0.734
+        0.562,
+        0.794
       ],
-      "count": "36/58",
-      "value": 0.621
+      "count": "40/58",
+      "value": 0.69
     }
   },
   "split": "dev",
-  "started_at": "2026-12-10T13:16:16+00:00",
+  "started_at": "2026-12-10T18:12:10+00:00",
   "suite": "verdict",
   "suite_version": "m4-v1",
   "versions": {
+    "atomic": "off",
+    "eligibility": "eligibility-v2",
     "extractor": "llm",
     "model": "qwen3.5:4b",
-    "stance": "stance-v5",
-    "verdict_table": "v4"
+    "ontology": "outcomes-v1",
+    "retrieval": "v2",
+    "stance": "stance-v7",
+    "verdict_table": "v5"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "code_commit": "b36273f",
+  "code_commit": "81e416a",
   "dataset": "claims_creatine_v1.jsonl",
   "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
   "label_provenance": {
@@ -7,31 +7,31 @@
   },
   "limit": null,
   "provisional": true,
-  "run_id": 12,
+  "run_id": 17,
   "scores": {
     "abstention_precision": {
       "ci95": [
-        0.036,
-        0.624
+        0.25,
+        0.842
       ],
-      "count": "1/5",
-      "value": 0.2
+      "count": "4/7",
+      "value": 0.571
     },
     "abstention_recall": {
       "ci95": [
-        0.036,
-        0.624
+        0.376,
+        0.964
       ],
-      "count": "1/5",
-      "value": 0.2
+      "count": "4/5",
+      "value": 0.8
     },
     "citation_correctness": {
       "ci95": [
-        0.828,
-        0.929
+        0.864,
+        0.955
       ],
-      "count": "135/152",
-      "value": 0.888
+      "count": "128/139",
+      "value": 0.921
     },
     "confusion": {
       "Conditional support": {
@@ -43,20 +43,18 @@
         "Insufficient evidence": 2
       },
       "Insufficient evidence": {
-        "Contradicted": 1,
-        "Supported": 2
+        "Insufficient evidence": 3
       },
       "Mixed": {
-        "Insufficient evidence": 1
+        "Supported": 1
       },
       "Supported": {
-        "Conditional support": 1,
         "Insufficient evidence": 1,
         "Mixed": 1,
-        "Supported": 6
+        "Supported": 7
       },
       "Unable to assess": {
-        "Supported": 1,
+        "Mixed": 1,
         "Unable to assess": 1
       }
     },
@@ -71,21 +69,25 @@
     },
     "verdict_accuracy": {
       "ci95": [
-        0.258,
-        0.658
+        0.433,
+        0.819
       ],
-      "count": "9/20",
-      "value": 0.45
+      "count": "13/20",
+      "value": 0.65
     }
   },
   "split": "frozen",
-  "started_at": "2026-12-10T13:21:06+00:00",
+  "started_at": "2026-12-10T18:58:07+00:00",
   "suite": "verdict",
   "suite_version": "m4-v1",
   "versions": {
+    "atomic": "off",
+    "eligibility": "eligibility-v2",
     "extractor": "llm",
     "model": "qwen3.5:4b",
-    "stance": "stance-v5",
-    "verdict_table": "v4"
+    "ontology": "outcomes-v1",
+    "retrieval": "v2",
+    "stance": "stance-v7",
+    "verdict_table": "v5"
   }
 }

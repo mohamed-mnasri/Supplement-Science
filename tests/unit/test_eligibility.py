@@ -129,3 +129,15 @@ def test_verdict_v5_rules() -> None:
     assert decide(True, {}, [], form_claim=True).rule == "VF1"
     assert decide(True, {"a": "contradicts"}, [], form_claim=True).label == "Contradicted"
     assert decide(True, {"a": "inconclusive", "b": "inconclusive"}, []).rule == "V1"
+
+
+def test_compound_claims_combine_parts() -> None:
+    from supsci.domain.verdict import Verdict, combine
+
+    def v(label: str) -> Verdict:
+        return Verdict(label, "", "", 0, 0, 0)
+
+    assert combine([v("Supported"), v("Supported")])[0] == "Supported"
+    assert combine([v("Supported"), v("Insufficient evidence")])[:2] == ("Mixed", "VA2")
+    assert combine([v("Supported"), v("Conditional support")])[0] == "Conditional support"
+    assert combine([v("Contradicted"), v("Insufficient evidence")])[0] == "Contradicted"

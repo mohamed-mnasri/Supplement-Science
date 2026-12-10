@@ -1,0 +1,99 @@
+{
+  "code_commit": "5427633",
+  "dataset": "claims_creatine_v1.jsonl",
+  "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
+  "label_provenance": {
+    "ai_drafted": 58
+  },
+  "limit": null,
+  "provisional": true,
+  "run_id": 13,
+  "scores": {
+    "abstention_precision": {
+      "ci95": [
+        0.326,
+        0.786
+      ],
+      "count": "8/14",
+      "value": 0.571
+    },
+    "abstention_recall": {
+      "ci95": [
+        0.355,
+        0.823
+      ],
+      "count": "8/13",
+      "value": 0.615
+    },
+    "citation_correctness": {
+      "ci95": [
+        0.898,
+        0.948
+      ],
+      "count": "404/436",
+      "value": 0.927
+    },
+    "confusion": {
+      "Conditional support": {
+        "Conditional support": 3,
+        "Contradicted": 3,
+        "Mixed": 1
+      },
+      "Contradicted": {
+        "Contradicted": 1,
+        "Insufficient evidence": 3,
+        "Supported": 1
+      },
+      "Insufficient evidence": {
+        "Contradicted": 3,
+        "Insufficient evidence": 5,
+        "Supported": 1
+      },
+      "Mixed": {
+        "Conditional support": 1,
+        "Contradicted": 2,
+        "Supported": 1
+      },
+      "Supported": {
+        "Contradicted": 2,
+        "Insufficient evidence": 3,
+        "Mixed": 1,
+        "Supported": 23
+      },
+      "Unable to assess": {
+        "Conditional support": 1,
+        "Insufficient evidence": 1,
+        "Unable to assess": 2
+      }
+    },
+    "items": 58,
+    "numeric_consistency": {
+      "ci95": [
+        0.0,
+        0.062
+      ],
+      "count": "0/58",
+      "value": 0.0
+    },
+    "verdict_accuracy": {
+      "ci95": [
+        0.458,
+        0.704
+      ],
+      "count": "34/58",
+      "value": 0.586
+    }
+  },
+  "split": "dev",
+  "started_at": "2026-12-10T15:40:20+00:00",
+  "suite": "verdict",
+  "suite_version": "m4-v1",
+  "versions": {
+    "eligibility": "eligibility-v1",
+    "extractor": "llm",
+    "model": "qwen3.5:4b",
+    "ontology": "outcomes-v1",
+    "stance": "stance-v6",
+    "verdict_table": "v5"
+  }
+}
