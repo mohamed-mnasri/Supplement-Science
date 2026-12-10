@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 from supsci.domain.checks import quote_found
 from supsci.llm.ollama import chat
 
-STANCE_VERSION = "stance-v5"
+STANCE_VERSION = "stance-v7"
 
 SYSTEM = """You check one claim about a supplement against one passage from a research paper.
 Answer with JSON only.
@@ -57,7 +57,6 @@ def label_passage(
     num_gpu: int | None = None,
     outcomes: list[str] | None = None,
     ingredient: str | None = None,
-    claims_no_difference: bool = False,
 ) -> dict[str, object]:
     claimed = f"\nClaimed outcomes: {', '.join(outcomes)}" if outcomes else ""
     res = chat(
@@ -79,17 +78,12 @@ def label_passage(
         }
     ok = answer.stance == "not_relevant" or quote_found(answer.quote, passage)
     stance = answer.stance if ok else "neutral"
-    if stance in ("supports", "contradicts") and ingredient and outcomes:
-        stance = verify_quote(
-            answer.quote,
-            ingredient,
-            outcomes,
-            model=model,
-            num_gpu=num_gpu,
-            claims_no_difference=claims_no_difference,
-        )
+    finding = None
+    if stance in ("supports", "contradicts") and ingredient:
+        finding = extract_finding(answer.quote, passage, ingredient, model=model, num_gpu=num_gpu)
     return {
         "stance": stance,
+        "finding": finding,
         "first_stance": answer.stance if ok else "neutral",
         "raw_stance": answer.stance,
         "quote": answer.quote,
@@ -98,53 +92,118 @@ def label_passage(
     }
 
 
-VERIFY_SYSTEM = """You read one sentence from a research paper and say what result it reports.
-Answer with JSON only.
-- result: "improved" if the sentence reports that the named supplement improved or increased
-  the named outcome (compared with placebo, no supplement, or training alone);
-  "no_effect" if it reports no difference, no significant effect, or a worse result for that
-  same outcome, in a comparison of the supplement against placebo or no supplement;
-  "other" in every other case, including:
-  - a different outcome (aerobic fitness or VO2max is not power or strength; bone density,
-    fat mass, kidney function or muscle damage are not strength, power or muscle mass);
-  - a combination compared with one supplement alone (creatine plus beta-alanine versus
-    creatine), or a different supplement;
-  - what happens after the supplement is stopped;
-  - mechanisms, methods, recommendations, opinions, or no result."""
+FINDING_SYSTEM = """You read one sentence from a research paper (with the text just before it) and
+record the finding it reports about the named supplement. Answer with JSON only. Do not guess:
+use "unclear" when the sentence does not say.
+- outcome: the thing that was measured, in a few words copied from the sentence
+  (e.g. "bench press 1RM", "maximal aerobic fitness", "muscle creatine content").
+- intervention:
+  "supplement_alone": the supplement compared with placebo, no supplement or training alone,
+    or a general statement about the supplement's effect;
+  "added_to_other": the supplement plus something compared with that same thing alone
+    (creatine plus whey versus whey), which still isolates the supplement;
+  "combination": a mix compared with placebo, or the supplement plus something compared with
+    the supplement alone (creatine plus beta-alanine versus creatine);
+  "other_supplement": the finding is about a different substance;
+  "stopped": what happens after the supplement is stopped (cessation, washout);
+  "form_comparison": one form of the supplement compared with another form
+    (creatine HCl versus creatine monohydrate);
+  "unclear".
+- result:
+  "benefit": the supplement group did better than the comparison group, or the sentence
+    states as a fact that the supplement improves the outcome ("creatine can help athletes
+    recover", "it is well established that creatine increases strength"); for
+    form_comparison: the non-monohydrate form did better;
+  "harm": the supplement group did worse (for form_comparison: the non-monohydrate form did
+    worse);
+  "no_difference": no significant difference between groups, or a statement that the
+    supplement has no effect or no adverse effect ("has no meaningful effect on muscle damage",
+    "no adverse effects on kidney function");
+  "within_group_only": improvement from baseline within the supplement group, with no
+    significant difference from the comparison group or no comparison reported;
+  "unclear": no result, a method, mechanism, hypothesis or recommendation, or a hedged
+    statement ("may", "might", "suggests", "it is speculated").
+- scope: "single_study" if it reports one study's result (including "Smith et al. found");
+  "summary" if it sums up many studies, a review or a meta-analysis ("most studies show",
+  "the pooled results", "after 20 years of research").
+
+Examples:
+Sentence: Overall, co-supplementation failed to improve maximal aerobic fitness beyond the
+effects of training alone.
+{"outcome": "maximal aerobic fitness", "intervention": "combination", "result": "no_difference",
+ "scope": "single_study"}
+Sentence: Cessation of creatine supplementation was found to have no effect on strength or lean
+tissue mass.
+{"outcome": "strength, lean tissue mass", "intervention": "stopped", "result": "no_difference",
+ "scope": "single_study"}
+Sentence: Repeated-sprint time improved within the Cr group but not placebo; however, a
+significant between-group treatment effect was not found.
+{"outcome": "repeated-sprint time", "intervention": "supplement_alone",
+ "result": "within_group_only", "scope": "single_study"}
+Sentence: Cr supplementation led to greater improvements in bench press and full squat strength
+compared to placebo.
+{"outcome": "bench press, squat strength", "intervention": "supplement_alone", "result": "benefit",
+ "scope": "single_study"}
+Sentence: Analyzing all included RCTs showed no significant change in muscle strength gains with
+whey protein supplementation.
+{"outcome": "muscle strength", "intervention": "other_supplement", "result": "no_difference",
+ "scope": "summary"}
+Sentence: A buffered form of creatine did not promote greater changes in muscle creatine content
+than creatine monohydrate.
+{"outcome": "muscle creatine content", "intervention": "form_comparison",
+ "result": "no_difference", "scope": "single_study"}"""
 
 
-class VerifyAnswer(BaseModel):
-    result: Literal["improved", "no_effect", "other"]
+class Finding(BaseModel):
+    outcome: str
+    intervention: Literal[
+        "supplement_alone",
+        "added_to_other",
+        "combination",
+        "other_supplement",
+        "stopped",
+        "form_comparison",
+        "unclear",
+    ]
+    result: Literal["benefit", "harm", "no_difference", "within_group_only", "unclear"]
+    scope: Literal["single_study", "summary"]
 
 
-def verify_quote(
+CONTEXT_WORDS = 80  # words of text before the quote, so the model sees who and what
+
+
+def _before(quote: str, passage: str) -> str:
+    at = passage.find(quote[:60])
+    if at <= 0:
+        return ""
+    return " ".join(passage[:at].split()[-CONTEXT_WORDS:])
+
+
+def extract_finding(
     quote: str,
+    passage: str,
     ingredient: str,
-    outcomes: list[str],
     *,
     model: str,
     num_gpu: int | None = None,
-    claims_no_difference: bool = False,
-) -> str:
-    """Second, narrower check of a supports/contradicts label: one sentence, one question.
+) -> dict[str, str] | None:
+    """What the quoted sentence reports, as narrow fields; code decides what it means.
 
-    The first pass reads a whole passage and often mislabels a sentence that plainly reports a
-    benefit (or a result for another supplement). Asking only "what does this sentence report
-    about <ingredient> and <outcome>?" is a task the small model does far more reliably, and its
-    answer decides the stance.
+    Replaces the stance-v5 re-check (same single call per labelled passage): instead of asking
+    the small model to judge the claim, it records outcome, intervention and result, and the
+    eligibility rules (`domain.eligibility`) decide whether and how the finding counts.
     """
+    context = _before(quote, passage)
     res = chat(
         model,
-        VERIFY_SYSTEM,
-        f"Supplement: {ingredient}\nOutcome: {' or '.join(outcomes)}\n\nSentence: {quote}",
-        schema=VerifyAnswer.model_json_schema(),
+        FINDING_SYSTEM,
+        f"Supplement: {ingredient}\n"
+        + (f"Text before: {context}\n" if context else "")
+        + f"Sentence: {quote}",
+        schema=Finding.model_json_schema(),
         num_gpu=num_gpu,
     )
     try:
-        result = VerifyAnswer.model_validate_json(res.content).result
+        return Finding.model_validate_json(res.content).model_dump()
     except ValidationError:
-        return "neutral"
-    if result == "other":
-        return "neutral"
-    improved = result == "improved"
-    return "supports" if improved != claims_no_difference else "contradicts"
+        return None

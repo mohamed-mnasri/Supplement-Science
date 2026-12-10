@@ -5,6 +5,7 @@ Every result carries its rule trace, the cited passages with their quotes, and t
 version it was checked against.
 """
 
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -13,11 +14,81 @@ from sqlalchemy import Connection, text
 
 from supsci.assess.claims import MODEL, compile_claim, rule_claim
 from supsci.assess.stance import STANCE_VERSION, label_passage
-from supsci.domain.applicability import dose_issue, form_issue
+from supsci.domain.applicability import (
+    claim_specifics,
+    dose_issue,
+    form_issue,
+    is_form_claim,
+    normalize_form,
+)
 from supsci.domain.checks import unsupported_numbers
-from supsci.domain.verdict import article_stances, decide
+from supsci.domain.eligibility import ELIGIBILITY_VERSION, assess_finding
+from supsci.domain.outcomes import (
+    ONTOLOGY_VERSION,
+    claim_families,
+    claims_harm,
+    outcome_query,
+)
+from supsci.domain.verdict import VERDICT_TABLE, article_roles, decide
 from supsci.llm.ollama import chat
 from supsci.retrieval.search import search
+
+RETRIEVAL = os.environ.get("SUPSCI_RETRIEVAL", "v2")
+
+# Section priority (retrieval v2): results and conclusions state findings; introductions and
+# background mostly restate other studies or hypotheses, so they come last.
+_SECTION_ORDER = (
+    (re.compile(r"abstract", re.I), 0),
+    (re.compile(r"result|finding|conclu|summary", re.I), 1),
+    (re.compile(r"discussion|table", re.I), 2),
+    (re.compile(r"method|material|design|participant", re.I), 3),
+    (re.compile(r"intro|background|rationale", re.I), 5),
+)
+
+
+def _section_rank(kind: str, section: str) -> int:
+    if kind == "abstract":
+        return 0
+    for pattern, rank in _SECTION_ORDER:
+        if pattern.search(section or ""):
+            return rank
+    return 4
+
+
+def _query_plan(
+    support_q: str,
+    counter_q: str,
+    ingredient: str,
+    claimed: set[str],
+    form: str | None,
+    form_claim: bool,
+) -> list[tuple[str, str, int]]:
+    """(name, query, passages) per search. v1: claim wording plus its opposite, 5 each. v2 adds
+    an outcome-neutral query from the ontology and, for a claim that one form beats another, a
+    head-to-head query, keeping about the same 10 passages (so no extra model calls)."""
+    if RETRIEVAL == "v1":
+        return [("support", support_q, PER_QUERY), ("counter", counter_q, PER_QUERY)]
+    neutral = f"{ingredient} supplementation {outcome_query(claimed)}".strip()
+    if form_claim:
+        named = (
+            f"{ingredient} {form}"
+            if form and form != "monohydrate"
+            else "alternative forms of creatine"
+        )
+        head = (
+            f"{named} versus creatine monohydrate comparison muscle creatine content "
+            "buffered hydrochloride ethyl ester"
+        )
+        return [
+            ("form", head, 4),
+            ("neutral", neutral, 2),
+            ("support", support_q, 2),
+            ("counter", counter_q, 2),
+        ]
+    return [("neutral", neutral, 4), ("support", support_q, 3), ("counter", counter_q, 3)]
+
+
+POOLED = re.compile(r"meta-analy|systematic review|pooled analysis", re.I)
 
 PER_QUERY = 5  # passages from the support query and from the counter query
 
@@ -51,6 +122,7 @@ class Assessment:
     contradicting: int
     indirect: int
     issues: list[str]
+    codes: list[str] = field(default_factory=lambda: list[str]())
     passages: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())
     explanation: str = ""
     explanation_checked: bool = False
@@ -152,7 +224,6 @@ def assess(
         label = label or None
     # A label claim often names no ingredient ("INCREASE MUSCLE STRENGTH"): take it from the label.
     ingredients = claim.get("ingredients") or (["creatine"] if label else [])
-    form = claim.get("form") or (label or {}).get("creatine_form")
     assessable = bool(ingredients) and bool(claim.get("effects"))
     # Only ingredients in the registry have screened studies; searching the whole library for
     # another one finds papers about something else (a digestive-enzyme claim met protein papers).
@@ -164,22 +235,38 @@ def assess(
         ingredients, library_key = ["creatine"], "creatine"
     covered = library_key is not None
 
+    claimed = claim_families(claim.get("effects") or [])
+    claim_form = normalize_form(claim.get("form"))
+    product_form = normalize_form((label or {}).get("creatine_form"))
+    is_creatine = library_key == "creatine"
+    outcome_names = [e.get("outcome") or "" for e in claim.get("effects") or []]
+    form_claim = is_creatine and is_form_claim(
+        claim_text, claim_form, product_form, outcome_names, claim.get("comparator")
+    )
+    effects_ = claim.get("effects") or []
+    claims_no_difference = bool(effects_) and all(
+        e.get("direction") == "no_difference" for e in effects_
+    )
     passages: list[dict[str, Any]] = []
     if assessable and covered:
         support_q, counter_q = _queries(claim, claim_text, ingredients[0])
+        plan = _query_plan(
+            support_q, counter_q, ingredients[0], claimed, claim_form or product_form, form_claim
+        )
         outcomes = [
             (e.get("measure") or e.get("outcome") or "").replace("_", " ")
             for e in claim.get("effects") or []
         ]
-        effects = claim.get("effects") or []
-        no_difference = bool(effects) and all(
-            e.get("direction") == "no_difference" for e in effects
-        )
         seen: set[int] = set()
-        for q in (support_q, counter_q):
-            for hit in search(conn, q, k=PER_QUERY + len(seen), ingredient=library_key):
-                if hit.chunk_id in seen or len(passages) >= 2 * PER_QUERY:
+        for name, q, n in plan:
+            taken = 0
+            hits = search(conn, q, k=2 * n + len(seen), ingredient=library_key)
+            if RETRIEVAL == "v2":
+                hits = sorted(hits, key=lambda h: _section_rank(h.kind, h.section_path))
+            for hit in hits:
+                if hit.chunk_id in seen or taken >= n:
                     continue
+                taken += 1
                 seen.add(hit.chunk_id)
                 tagged_human = not ({"animal", "in_vitro"} & set(hit.tags))
                 lab = label_passage(
@@ -189,7 +276,6 @@ def assess(
                     num_gpu=num_gpu,
                     outcomes=outcomes,
                     ingredient=ingredients[0],
-                    claims_no_difference=no_difference,
                 )
                 passages.append(
                     {
@@ -198,32 +284,68 @@ def assess(
                         "title": hit.title,
                         "year": hit.pub_year,
                         "section": hit.section_path,
-                        "query": "support" if q == support_q else "counter",
+                        "query": name,
                         **lab,
                         "human": tagged_human and lab["population"] in ("human", "unclear"),
                         "review": "review" in hit.tags,
                     }
                 )
 
-    # The counter query exists so contrary evidence is not crowded out, but it also digs up
-    # small null trials for effects the reviews have settled. From it, only reviews (which weigh
-    # those trials) count towards the verdict; other counter passages are shown, not counted.
+    # Eligibility gate: each extracted finding is checked against the claim (outcome family,
+    # intervention, comparator, result type); only eligible findings count, one role per paper.
+    harm_claim = claims_harm(claim.get("effects") or [])
     for p in passages:
-        p["counted"] = p["query"] == "support" or bool(p.get("review"))
-    articles = article_stances(
-        [(p["pmcid"], p["stance"], p["human"]) for p in passages if p["counted"]]
+        p["pooled"] = bool(POOLED.search(p.get("title") or ""))
+        ev = assess_finding(
+            p.get("finding"),
+            p.get("quote") or "",
+            human=p["human"],
+            pooled=p["pooled"],
+            claimed=claimed,
+            claims_no_difference=claims_no_difference,
+            claims_harm=harm_claim,
+            form_claim=form_claim,
+            claim_form=claim_form or product_form,
+        )
+        p["role"], p["reason"], p["families"] = ev.role, ev.reason, sorted(ev.families)
+        p["counted"] = ev.role in ("supports", "contradicts")
+        if p["stance"] in ("supports", "contradicts"):
+            p["stance"] = ev.role if p["counted"] else "neutral"
+    roles = article_roles([(p["pmcid"], p["role"]) for p in passages if p["counted"]])
+    indirect = len(
+        {p["pmcid"] for p in passages if not p["human"] and p.get("finding") is not None}
     )
     supporting_texts = [p["quote"] for p in passages if p["stance"] == "supports" and p["quote_ok"]]
-    issues = [
-        i
-        for i in (
-            dose_issue(_as_float((label or {}).get("creatine_mg"))),
-            form_issue(form, supporting_texts),
-        )
-        if i
-    ]
-    reviews = frozenset(p["pmcid"] for p in passages if p.get("review"))
-    v = decide(assessable, articles, issues, covered=covered or not assessable, reviews=reviews)
+    # Product-label conditions (the claim itself is general): only for creatine claims.
+    issues = (
+        [
+            i
+            for i in (
+                dose_issue(_as_float((label or {}).get("creatine_mg"))),
+                form_issue(
+                    f"creatine {product_form}"
+                    if product_form not in (None, "monohydrate")
+                    else None,
+                    supporting_texts,
+                ),
+            )
+            if i
+        ]
+        if is_creatine
+        else []
+    )
+    claim_codes = claim_specifics(claim, claim_text) if is_creatine and not form_claim else []
+    pooled = frozenset(p["pmcid"] for p in passages if p["pooled"])
+    v = decide(
+        assessable,
+        roles,
+        issues,
+        covered=covered or not assessable,
+        reviews=pooled,
+        claim_codes=claim_codes,
+        form_claim=form_claim,
+        indirect=indirect,
+    )
     a = Assessment(
         claim_text=claim_text,
         claim=claim,
@@ -235,12 +357,16 @@ def assess(
         contradicting=v.contradicting,
         indirect=v.indirect,
         issues=v.issues,
+        codes=v.codes,
         passages=passages,
         versions={
             "extractor": extractor,
             "model": model,
             "stance": STANCE_VERSION,
-            "verdict_table": "v4",
+            "eligibility": ELIGIBILITY_VERSION,
+            "ontology": ONTOLOGY_VERSION,
+            "verdict_table": VERDICT_TABLE,
+            "retrieval": RETRIEVAL,
         },
     )
     if explain:

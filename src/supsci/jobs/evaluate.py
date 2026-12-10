@@ -199,6 +199,11 @@ def run_verdict(
                             "human",
                             "quote",
                             "review",
+                            "pooled",
+                            "finding",
+                            "role",
+                            "reason",
+                            "families",
                             "counted",
                         )
                     }

@@ -1,19 +1,22 @@
-"""Verdict decision table v4 (ADR-014: the LLM labels passages, this code picks the verdict).
+"""Verdict decision table v5 (ADR-014: the LLM extracts findings, this code picks the verdict).
 
-Input is counted per article, not per passage, so one long paper cannot outvote three short ones.
-Only human studies count towards the verdict; animal and in vitro studies are reported as
-indirect evidence. Rules are tried in order and the first that matches decides; its id goes into
-the rule trace shown with every verdict.
-
-Reviews and meta-analyses count twice (they summarise many trials); single trials count once.
-Passages found only by the counter query count when they come from a review (pipeline).
+Input is one role per article (`article_roles`), built only from findings that passed the
+eligibility gate (`domain.eligibility`): a paper counts once however many passages it has, and
+which search query found it does not matter. Meta-analyses and systematic reviews count twice;
+narrative reviews and single trials count once. A single null trial is inconclusive, not
+contradicting (it is shown but not counted). Rules are tried in order; the first match decides
+and its id goes into the rule trace shown with every verdict.
 
 | Rule | When (s, c = weighted supporting / contradicting human articles) | Verdict |
 | --- | --- | --- |
 | V0 | the claim has no ingredient or no effect to check | Unable to assess |
 | V0b | the claimed ingredient has no studies in the library | Insufficient evidence |
+| VF1 | claim of one form beating another, no head-to-head study found | Insufficient evidence |
+| VF2 | claim of one form beating another, head-to-head studies mostly favour it | Supported |
+| VF3 | claim of one form beating another, head-to-head studies find it no better | Contradicted |
 | V1 | s + c = 0 | Insufficient evidence |
-| V2 | s >= 2 and s >= 1.5c, applicability issues found | Conditional support |
+| V2b | s >= 2, s >= 1.5c, claim states an unestablished form, dose or number | Insufficient |
+| V2 | s >= 2, s >= 1.5c, product dose or form differs from the studies | Conditional |
 | V3 | s >= 2 and s >= 1.5c | Supported |
 | V4 | c >= 2 and c >= 1.5s | Contradicted |
 | V5 | s >= 1, c >= 1 and s + c >= 3 | Mixed |
@@ -23,6 +26,8 @@ Passages found only by the counter query count when they come from a review (pip
 from collections import Counter
 from dataclasses import dataclass, field
 
+VERDICT_TABLE = "v5"
+
 SUPPORTED = "Supported"
 CONDITIONAL = "Conditional support"
 MIXED = "Mixed"
@@ -31,6 +36,9 @@ INSUFFICIENT = "Insufficient evidence"
 UNABLE = "Unable to assess"
 
 STANCES = ("supports", "contradicts", "neutral", "not_relevant")
+
+MAJORITY = 1.5
+POOLED_WEIGHT = 2  # meta-analysis or systematic review
 
 
 @dataclass(frozen=True)
@@ -42,51 +50,93 @@ class Verdict:
     contradicting: int
     indirect: int
     issues: list[str] = field(default_factory=lambda: list[str]())
+    codes: list[str] = field(default_factory=lambda: list[str]())
+
+
+def article_roles(evidence: list[tuple[str, str]]) -> dict[str, str]:
+    """(article id, role) per counted finding -> one role per article.
+
+    The article's role is its more frequent of supports/contradicts; a tie, or only
+    inconclusive findings, makes it inconclusive.
+    """
+    by_article: dict[str, Counter[str]] = {}
+    for article, role in evidence:
+        by_article.setdefault(article, Counter())[role] += 1
+    result: dict[str, str] = {}
+    for article, counts in by_article.items():
+        if counts["supports"] > counts["contradicts"]:
+            result[article] = "supports"
+        elif counts["contradicts"] > counts["supports"]:
+            result[article] = "contradicts"
+        else:
+            result[article] = "inconclusive"
+    return result
 
 
 def article_stances(passages: list[tuple[str, str, bool]]) -> dict[str, tuple[str, bool]]:
-    """(article id, stance, is_human) per passage -> one (stance, is_human) per article.
-
-    An article's stance is its most frequent supports/contradicts label; a tie between the two,
-    or only neutral passages, makes it neutral.
-    """
+    """(article id, stance, is_human) per passage -> one (stance, is_human) per article (v4 API)."""
     by_article: dict[str, list[str]] = {}
     human: dict[str, bool] = {}
     for article, stance, is_human in passages:
         by_article.setdefault(article, []).append(stance)
         human[article] = human.get(article, False) or is_human
-    result: dict[str, tuple[str, bool]] = {}
-    for article, stances in by_article.items():
-        counts = Counter(s for s in stances if s in ("supports", "contradicts"))
-        if counts["supports"] > counts["contradicts"]:
-            result[article] = ("supports", human[article])
-        elif counts["contradicts"] > counts["supports"]:
-            result[article] = ("contradicts", human[article])
-        else:
-            result[article] = ("neutral", human[article])
-    return result
-
-
-MAJORITY = 1.5
-REVIEW_WEIGHT = 2
+    roles = article_roles(
+        [(a, s) for a, stances in by_article.items() for s in stances if s in STANCES[:2]]
+    )
+    return {
+        a: (roles.get(a, "inconclusive").replace("inconclusive", "neutral"), human[a])
+        for a in by_article
+    }
 
 
 def decide(
     assessable: bool,
-    articles: dict[str, tuple[str, bool]],
+    articles: dict[str, tuple[str, bool]] | dict[str, str],
     issues: list[str],
     covered: bool = True,
     reviews: frozenset[str] = frozenset(),
+    *,
+    claim_codes: list[str] | None = None,
+    form_claim: bool = False,
+    indirect: int = 0,
 ) -> Verdict:
+    """`articles` maps article id -> role (or the v4 (stance, is_human) pair); `reviews` holds
+    the pooled analyses (meta-analyses, systematic reviews), which count twice."""
+    roles: dict[str, str] = {}
+    for a, value in articles.items():
+        if isinstance(value, tuple):
+            stance, human = value
+            if human:
+                roles[a] = stance
+            elif stance != "neutral":
+                indirect += 1
+        else:
+            roles[a] = value
+
     def weight(article: str) -> int:
-        return REVIEW_WEIGHT if article in reviews else 1
+        return POOLED_WEIGHT if article in reviews else 1
 
-    s = sum(weight(a) for a, (st, human) in articles.items() if human and st == "supports")
-    c = sum(weight(a) for a, (st, human) in articles.items() if human and st == "contradicts")
-    indirect = sum(1 for stance, human in articles.values() if not human and stance != "neutral")
+    s = sum(weight(a) for a, r in roles.items() if r == "supports")
+    c = sum(weight(a) for a, r in roles.items() if r == "contradicts")
+    codes = list(claim_codes or [])
 
-    def verdict(label: str, rule: str, reason: str, with_issues: bool = False) -> Verdict:
-        return Verdict(label, rule, reason, s, c, indirect, issues if with_issues else [])
+    def verdict(
+        label: str,
+        rule: str,
+        reason: str,
+        with_issues: bool = False,
+        extra: list[str] | None = None,
+    ) -> Verdict:
+        return Verdict(
+            label,
+            rule,
+            reason,
+            s,
+            c,
+            indirect,
+            issues if with_issues else [],
+            codes + (extra or []),
+        )
 
     if not assessable:
         return verdict(UNABLE, "V0", "the claim names no ingredient or no effect to check")
@@ -94,9 +144,31 @@ def decide(
         return verdict(
             INSUFFICIENT, "V0b", "the research library has no studies of this ingredient"
         )
+    if form_claim:
+        if s + c == 0:
+            return verdict(
+                INSUFFICIENT,
+                "VF1",
+                "no study found that compares this form with creatine monohydrate",
+                extra=["FORM_NOT_ESTABLISHED"],
+            )
+        if s > c:
+            return verdict(SUPPORTED, "VF2", "head-to-head studies favour this form")
+        return verdict(
+            CONTRADICTED,
+            "VF3",
+            "head-to-head studies found this form no better than creatine monohydrate",
+            extra=["DIRECT_CONTRARY_EVIDENCE"],
+        )
     if s + c == 0:
-        return verdict(INSUFFICIENT, "V1", "no human study found that addresses the claim")
+        return verdict(INSUFFICIENT, "V1", "no conclusive human study found for this outcome")
     if s >= 2 and s >= MAJORITY * c:
+        if codes:
+            return verdict(
+                INSUFFICIENT,
+                "V2b",
+                "the general effect has support, but not the form, dose or amount the claim states",
+            )
         if issues:
             return verdict(
                 CONDITIONAL,
@@ -106,7 +178,12 @@ def decide(
             )
         return verdict(SUPPORTED, "V3", "most human studies found support the claim")
     if c >= 2 and c >= MAJORITY * s:
-        return verdict(CONTRADICTED, "V4", "most human studies found contradict the claim")
+        return verdict(
+            CONTRADICTED,
+            "V4",
+            "most human studies found contradict the claim",
+            extra=["DIRECT_CONTRARY_EVIDENCE"],
+        )
     if s >= 1 and c >= 1 and s + c >= 3:
         return verdict(MIXED, "V5", "human studies disagree")
-    return verdict(INSUFFICIENT, "V6", "too few human studies to decide")
+    return verdict(INSUFFICIENT, "V6", "too few conclusive human studies to decide")
