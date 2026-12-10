@@ -5,6 +5,7 @@ Every result carries its rule trace, the cited passages with their quotes, and t
 version it was checked against.
 """
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -67,6 +68,25 @@ def _ingredient_key(name: str) -> str | None:
         if key in name or ing.name in name:
             return key
     return None
+
+
+LABEL_NAMES = text(
+    "SELECT lower(ingredient_name) FROM core.label_ingredient WHERE label_version_id = :lv"
+)
+
+
+GENERIC_WORDS = {"blend", "complex", "matrix", "proprietary", "system", "formula", "extract"}
+
+
+def _words(name: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z]+", name.lower()) if len(w) > 3} - GENERIC_WORDS
+
+
+def _on_label(conn: Connection, label: dict[str, Any], ingredients: list[str]) -> bool:
+    """Does any claimed ingredient share a distinctive word with an ingredient on the label?"""
+    names = [r[0] for r in conn.execute(LABEL_NAMES, {"lv": label["label_version_id"]})]
+    label_words = set().union(*(_words(n) for n in names if n)) if names else set[str]()
+    return any(_words(i) & label_words for i in ingredients)
 
 
 def _as_float(value: object) -> float | None:
@@ -136,12 +156,25 @@ def assess(
     assessable = bool(ingredients) and bool(claim.get("effects"))
     # Only ingredients in the registry have screened studies; searching the whole library for
     # another one finds papers about something else (a digestive-enzyme claim met protein papers).
-    library_key = _ingredient_key(ingredients[0]) if ingredients else None
+    library_key = next((k for k in map(_ingredient_key, ingredients) if k), None)
+    if library_key is None and label and not _on_label(conn, label, ingredients):
+        # "Delicious chew supports muscle energy": the model named "muscle energy", which is no
+        # ingredient on the label; the label says what the product contains. A real ingredient
+        # outside the library ("Digestive Enzyme Blend", printed on the label) stays uncovered.
+        ingredients, library_key = ["creatine"], "creatine"
     covered = library_key is not None
 
     passages: list[dict[str, Any]] = []
     if assessable and covered:
         support_q, counter_q = _queries(claim, claim_text, ingredients[0])
+        outcomes = [
+            (e.get("measure") or e.get("outcome") or "").replace("_", " ")
+            for e in claim.get("effects") or []
+        ]
+        effects = claim.get("effects") or []
+        no_difference = bool(effects) and all(
+            e.get("direction") == "no_difference" for e in effects
+        )
         seen: set[int] = set()
         for q in (support_q, counter_q):
             for hit in search(conn, q, k=PER_QUERY + len(seen), ingredient=library_key):
@@ -149,7 +182,15 @@ def assess(
                     continue
                 seen.add(hit.chunk_id)
                 tagged_human = not ({"animal", "in_vitro"} & set(hit.tags))
-                lab = label_passage(claim_text, hit.text, model=model, num_gpu=num_gpu)
+                lab = label_passage(
+                    claim_text,
+                    hit.text,
+                    model=model,
+                    num_gpu=num_gpu,
+                    outcomes=outcomes,
+                    ingredient=ingredients[0],
+                    claims_no_difference=no_difference,
+                )
                 passages.append(
                     {
                         "chunk_id": hit.chunk_id,
@@ -160,10 +201,18 @@ def assess(
                         "query": "support" if q == support_q else "counter",
                         **lab,
                         "human": tagged_human and lab["population"] in ("human", "unclear"),
+                        "review": "review" in hit.tags,
                     }
                 )
 
-    articles = article_stances([(p["pmcid"], p["stance"], p["human"]) for p in passages])
+    # The counter query exists so contrary evidence is not crowded out, but it also digs up
+    # small null trials for effects the reviews have settled. From it, only reviews (which weigh
+    # those trials) count towards the verdict; other counter passages are shown, not counted.
+    for p in passages:
+        p["counted"] = p["query"] == "support" or bool(p.get("review"))
+    articles = article_stances(
+        [(p["pmcid"], p["stance"], p["human"]) for p in passages if p["counted"]]
+    )
     supporting_texts = [p["quote"] for p in passages if p["stance"] == "supports" and p["quote_ok"]]
     issues = [
         i
@@ -173,7 +222,8 @@ def assess(
         )
         if i
     ]
-    v = decide(assessable, articles, issues, covered=covered or not assessable)
+    reviews = frozenset(p["pmcid"] for p in passages if p.get("review"))
+    v = decide(assessable, articles, issues, covered=covered or not assessable, reviews=reviews)
     a = Assessment(
         claim_text=claim_text,
         claim=claim,
@@ -190,7 +240,7 @@ def assess(
             "extractor": extractor,
             "model": model,
             "stance": STANCE_VERSION,
-            "verdict_table": "v2",
+            "verdict_table": "v4",
         },
     )
     if explain:

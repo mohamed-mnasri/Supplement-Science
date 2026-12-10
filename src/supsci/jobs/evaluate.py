@@ -148,6 +148,7 @@ def run_verdict(
     items: list[dict[str, Any]],
     num_gpu: int | None,
     progress: Callable[[str], None],
+    explain: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
     from supsci.assess.claims import MODEL
     from supsci.assess.pipeline import assess
@@ -156,7 +157,26 @@ def run_verdict(
     versions: dict[str, str] = {}
     with engine.connect() as conn:
         for n, item in enumerate(items, 1):
-            a = assess(conn, item["text"], dsld_id=item.get("dsld_id"), num_gpu=num_gpu)
+            try:
+                a = assess(
+                    conn,
+                    item["text"],
+                    dsld_id=item.get("dsld_id"),
+                    num_gpu=num_gpu,
+                    explain=explain,
+                )
+            except Exception as exc:
+                conn.rollback()
+                per_item[item["id"]] = {
+                    "expected": item["expected_verdict"],
+                    "verdict": "error",
+                    "rule": "",
+                    "error": repr(exc)[:300],
+                    "explanation_checked": False,
+                    "passages": [],
+                }
+                progress(f"verdict {n}/{len(items)}: {item['id']} ERROR {exc!r}")
+                continue
             versions = a.versions
             per_item[item["id"]] = {
                 "expected": item["expected_verdict"],
@@ -166,7 +186,22 @@ def run_verdict(
                 "contradicting": a.contradicting,
                 "explanation_checked": a.explanation_checked,
                 "passages": [
-                    {k: p[k] for k in ("pmcid", "chunk_id", "raw_stance", "stance", "quote_ok")}
+                    {
+                        k: p.get(k)
+                        for k in (
+                            "pmcid",
+                            "chunk_id",
+                            "query",
+                            "raw_stance",
+                            "first_stance",
+                            "stance",
+                            "quote_ok",
+                            "human",
+                            "quote",
+                            "review",
+                            "counted",
+                        )
+                    }
                     for p in a.passages
                 ],
             }
@@ -215,6 +250,7 @@ def run_suite(
     limit: int | None = None,
     results_dir: Path = RESULTS,
     progress: Callable[[str], None] = lambda _m: None,
+    explain: bool = True,
 ) -> dict[str, Any]:
     dataset = SUITE_DATASETS[suite]
     items = select(load(dataset), split)[:limit]
@@ -224,7 +260,7 @@ def run_suite(
     elif suite == "retrieval":
         scores, per_item, versions = run_retrieval(engine, items, progress)
     elif suite == "verdict":
-        scores, per_item, versions = run_verdict(engine, items, num_gpu, progress)
+        scores, per_item, versions = run_verdict(engine, items, num_gpu, progress, explain)
     else:
         raise ValueError(f"unknown suite {suite!r}")
     provenance = Counter(

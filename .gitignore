@@ -43,3 +43,6 @@ docs/status.md
 docs/plan.md
 docs/environment.md
 docs/tooling.md
+
+# Local model answer cache (SUPSCI_LLM_CACHE)
+.cache/

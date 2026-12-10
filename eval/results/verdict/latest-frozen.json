@@ -1,5 +1,5 @@
 {
-  "code_commit": "e94e19c",
+  "code_commit": "b36273f",
   "dataset": "claims_creatine_v1.jsonl",
   "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
   "label_provenance": {
@@ -7,15 +7,15 @@
   },
   "limit": null,
   "provisional": true,
-  "run_id": 5,
+  "run_id": 12,
   "scores": {
     "abstention_precision": {
       "ci95": [
-        0.207,
-        1.0
+        0.036,
+        0.624
       ],
-      "count": "1/1",
-      "value": 1.0
+      "count": "1/5",
+      "value": 0.2
     },
     "abstention_recall": {
       "ci95": [
@@ -27,31 +27,32 @@
     },
     "citation_correctness": {
       "ci95": [
-        0.83,
-        0.926
+        0.828,
+        0.929
       ],
-      "count": "149/168",
-      "value": 0.887
+      "count": "135/152",
+      "value": 0.888
     },
     "confusion": {
       "Conditional support": {
         "Conditional support": 1,
-        "Mixed": 1
+        "Contradicted": 1
       },
       "Contradicted": {
-        "Contradicted": 3
+        "Contradicted": 1,
+        "Insufficient evidence": 2
       },
       "Insufficient evidence": {
         "Contradicted": 1,
-        "Mixed": 1,
-        "Supported": 1
+        "Supported": 2
       },
       "Mixed": {
-        "Supported": 1
+        "Insufficient evidence": 1
       },
       "Supported": {
         "Conditional support": 1,
-        "Mixed": 2,
+        "Insufficient evidence": 1,
+        "Mixed": 1,
         "Supported": 6
       },
       "Unable to assess": {
@@ -70,21 +71,21 @@
     },
     "verdict_accuracy": {
       "ci95": [
-        0.342,
-        0.742
+        0.258,
+        0.658
       ],
-      "count": "11/20",
-      "value": 0.55
+      "count": "9/20",
+      "value": 0.45
     }
   },
   "split": "frozen",
-  "started_at": "2026-12-09T12:02:38+00:00",
+  "started_at": "2026-12-10T13:21:06+00:00",
   "suite": "verdict",
   "suite_version": "m4-v1",
   "versions": {
     "extractor": "llm",
     "model": "qwen3.5:4b",
-    "stance": "stance-v2",
-    "verdict_table": "v2"
+    "stance": "stance-v5",
+    "verdict_table": "v4"
   }
 }

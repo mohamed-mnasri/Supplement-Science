@@ -12,17 +12,22 @@ from pydantic import BaseModel, Field, ValidationError
 from supsci.domain.checks import quote_found
 from supsci.llm.ollama import chat
 
-STANCE_VERSION = "stance-v2"
+STANCE_VERSION = "stance-v5"
 
 SYSTEM = """You check one claim about a supplement against one passage from a research paper.
 Answer with JSON only.
-- stance: "supports" if the passage reports results that agree with what the claim says;
-  "contradicts" if its results disagree with it. Usually the claim says there is an effect, so a
-  result showing no effect or the opposite contradicts it. If the claim itself says there is no
-  difference (for example "equal gains with and without the supplement"), a result showing no
-  difference supports it and a result showing a clear effect contradicts it.
-  "neutral" if it is about the topic but reports no result for this effect (background,
-  methods, mechanisms, recommendations without data); "not_relevant" if it is about something else.
+- stance: decide only from results the passage reports for the outcome the claim is about
+  (the claimed outcomes are listed with the claim).
+  "supports": a study or review result shows that outcome changes the way the claim says.
+  "contradicts": a study or review result for that same outcome shows no effect or the
+  opposite, in a comparable setting (supplement compared with no supplement or placebo).
+  "neutral": everything else on the topic: results for other outcomes (fat mass is not
+  strength, muscle damage is not strength), studies of a different setting (the supplement
+  without the training the claim relies on, a disease population for a claim about healthy
+  people), general safety statements, mechanisms, methods, background, recommendations.
+  "not_relevant": the passage is about something else.
+  If the claim itself says there is no difference, a result showing no difference supports
+  it and a result showing a clear effect contradicts it.
 - Judge the effect claimed, not the product. A passage on creatine monohydrate can support a
   claim about creatine.
 - quote: copy the one sentence from the passage that best shows the stance, word for word.
@@ -45,12 +50,20 @@ def _clip(passage: str) -> str:
 
 
 def label_passage(
-    claim_text: str, passage: str, *, model: str, num_gpu: int | None = None
+    claim_text: str,
+    passage: str,
+    *,
+    model: str,
+    num_gpu: int | None = None,
+    outcomes: list[str] | None = None,
+    ingredient: str | None = None,
+    claims_no_difference: bool = False,
 ) -> dict[str, object]:
+    claimed = f"\nClaimed outcomes: {', '.join(outcomes)}" if outcomes else ""
     res = chat(
         model,
         SYSTEM,
-        f"Claim: {claim_text}\n\nPassage:\n{_clip(passage)}",
+        f"Claim: {claim_text}{claimed}\n\nPassage:\n{_clip(passage)}",
         schema=StanceAnswer.model_json_schema(),
         num_gpu=num_gpu,
     )
@@ -65,10 +78,73 @@ def label_passage(
             "raw_stance": "invalid_json",
         }
     ok = answer.stance == "not_relevant" or quote_found(answer.quote, passage)
+    stance = answer.stance if ok else "neutral"
+    if stance in ("supports", "contradicts") and ingredient and outcomes:
+        stance = verify_quote(
+            answer.quote,
+            ingredient,
+            outcomes,
+            model=model,
+            num_gpu=num_gpu,
+            claims_no_difference=claims_no_difference,
+        )
     return {
-        "stance": answer.stance if ok else "neutral",
+        "stance": stance,
+        "first_stance": answer.stance if ok else "neutral",
         "raw_stance": answer.stance,
         "quote": answer.quote,
         "population": answer.population,
         "quote_ok": ok,
     }
+
+
+VERIFY_SYSTEM = """You read one sentence from a research paper and say what result it reports.
+Answer with JSON only.
+- result: "improved" if the sentence reports that the named supplement improved or increased
+  the named outcome (compared with placebo, no supplement, or training alone);
+  "no_effect" if it reports no difference, no significant effect, or a worse result for that
+  same outcome, in a comparison of the supplement against placebo or no supplement;
+  "other" in every other case, including:
+  - a different outcome (aerobic fitness or VO2max is not power or strength; bone density,
+    fat mass, kidney function or muscle damage are not strength, power or muscle mass);
+  - a combination compared with one supplement alone (creatine plus beta-alanine versus
+    creatine), or a different supplement;
+  - what happens after the supplement is stopped;
+  - mechanisms, methods, recommendations, opinions, or no result."""
+
+
+class VerifyAnswer(BaseModel):
+    result: Literal["improved", "no_effect", "other"]
+
+
+def verify_quote(
+    quote: str,
+    ingredient: str,
+    outcomes: list[str],
+    *,
+    model: str,
+    num_gpu: int | None = None,
+    claims_no_difference: bool = False,
+) -> str:
+    """Second, narrower check of a supports/contradicts label: one sentence, one question.
+
+    The first pass reads a whole passage and often mislabels a sentence that plainly reports a
+    benefit (or a result for another supplement). Asking only "what does this sentence report
+    about <ingredient> and <outcome>?" is a task the small model does far more reliably, and its
+    answer decides the stance.
+    """
+    res = chat(
+        model,
+        VERIFY_SYSTEM,
+        f"Supplement: {ingredient}\nOutcome: {' or '.join(outcomes)}\n\nSentence: {quote}",
+        schema=VerifyAnswer.model_json_schema(),
+        num_gpu=num_gpu,
+    )
+    try:
+        result = VerifyAnswer.model_validate_json(res.content).result
+    except ValidationError:
+        return "neutral"
+    if result == "other":
+        return "neutral"
+    improved = result == "improved"
+    return "supports" if improved != claims_no_difference else "contradicts"
