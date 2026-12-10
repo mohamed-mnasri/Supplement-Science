@@ -1,0 +1,93 @@
+{
+  "code_commit": "b36273f",
+  "dataset": "claims_creatine_v1.jsonl",
+  "dataset_hash": "522d2adc45cd01e3240c4e482eb5e7dbb9234a43ad5bcf5eb1dc36749945315f",
+  "label_provenance": {
+    "ai_drafted": 58
+  },
+  "limit": null,
+  "provisional": true,
+  "run_id": 7,
+  "scores": {
+    "abstention_precision": {
+      "ci95": [
+        0.436,
+        0.97
+      ],
+      "count": "5/6",
+      "value": 0.833
+    },
+    "abstention_recall": {
+      "ci95": [
+        0.177,
+        0.645
+      ],
+      "count": "5/13",
+      "value": 0.385
+    },
+    "citation_correctness": {
+      "ci95": [
+        0.906,
+        0.953
+      ],
+      "count": "408/437",
+      "value": 0.934
+    },
+    "confusion": {
+      "Conditional support": {
+        "Conditional support": 2,
+        "Contradicted": 3,
+        "Mixed": 2
+      },
+      "Contradicted": {
+        "Contradicted": 4,
+        "Insufficient evidence": 1
+      },
+      "Insufficient evidence": {
+        "Contradicted": 5,
+        "Insufficient evidence": 3,
+        "Mixed": 1
+      },
+      "Mixed": {
+        "Mixed": 3,
+        "Supported": 1
+      },
+      "Supported": {
+        "Conditional support": 3,
+        "Mixed": 10,
+        "Supported": 16
+      },
+      "Unable to assess": {
+        "Contradicted": 2,
+        "Unable to assess": 2
+      }
+    },
+    "items": 58,
+    "numeric_consistency": {
+      "ci95": [
+        0.938,
+        1.0
+      ],
+      "count": "58/58",
+      "value": 1.0
+    },
+    "verdict_accuracy": {
+      "ci95": [
+        0.392,
+        0.641
+      ],
+      "count": "30/58",
+      "value": 0.517
+    }
+  },
+  "split": "dev",
+  "started_at": "2026-12-09T20:41:04+00:00",
+  "suite": "verdict",
+  "suite_version": "m4-v1",
+  "versions": {
+    "extractor": "llm",
+    "model": "qwen3.5:4b",
+    "stance": "stance-v3",
+    "verdict_table": "v2"
+  }
+}

@@ -1,0 +1,127 @@
+# Outcome ontology v1: canonical outcome families and the words that name them.
+#
+# Used to decide whether a research finding measured the outcome a claim is about (eligibility
+# gate) and to build outcome-specific search queries. Terms are matched case-insensitively at the
+# start of a word ("hypertroph" matches "hypertrophy"). A family with a `parent` is a narrower
+# kind of the parent: a claim about the parent ("athletic performance") accepts evidence on any
+# child, but a claim about a child ("strength") does not accept evidence on a sibling (aerobic
+# endurance) or on the parent alone.
+#
+# `claim_outcomes` lists the claim-schema outcome values (llm/schema.py) that default to this
+# family when the claim gives no more specific measure. A `generic` family is a catch-all word
+# ("performance") ignored when the same text names any other family. An `adverse` family (and
+# its children) is a harm: fewer cramps is a benefit of the supplement, not support for a claim
+# that it causes cramps. `query` is the wording used for the
+# outcome-neutral search. Add families here to cover other supplements; no code change needed.
+
+[families.exercise_performance]
+generic = true  # dropped when a text also names another family ("memory performance")
+terms = ["performance", "athletic", "exercise capacity", "ergogenic", "workout", "physical function", "work capacity"]
+claim_outcomes = ["performance"]
+query = "exercise performance strength power randomized placebo"
+
+[families.strength]
+parent = "exercise_performance"
+terms = ["strength", "1rm", "1 rm", "one-repetition", "one repetition", "bench press", "squat", "leg press", "force", "torque", "isometric", "isokinetic", "maximal voluntary", "handgrip", "grip", "knee extension", "lift", "chest press", "stronger"]
+claim_outcomes = ["strength"]
+query = "muscle strength 1RM bench press randomized placebo"
+
+[families.power]
+parent = "exercise_performance"
+terms = ["power", "explosive", "jump", "wingate", "rate of force", "countermovement", "throw"]
+claim_outcomes = ["power"]
+query = "peak power explosive performance Wingate jump randomized placebo"
+
+[families.sprint_anaerobic]
+parent = "exercise_performance"
+terms = ["sprint", "anaerobic", "intermittent", "repeated bout", "short-burst", "short burst", "agility", "between sets", "dash"]
+claim_outcomes = ["speed"]
+query = "sprint anaerobic high-intensity intermittent exercise randomized placebo"
+
+[families.muscular_endurance]
+parent = "exercise_performance"
+terms = ["repetitions", "reps", "muscular endurance", "muscle endurance", "local muscular", "time to exhaustion", "time-to-exhaustion", "fatigue index"]
+claim_outcomes = ["endurance"]
+query = "muscular endurance repetitions to failure randomized placebo"
+
+[families.aerobic_endurance]
+parent = "exercise_performance"
+terms = ["aerobic", "endurance", "vo2", "oxygen uptake", "time trial", "time-trial", "cycling performance", "running performance", "swim", "stamina", "lactate threshold", "6-km", "km run"]
+claim_outcomes = ["endurance"]
+query = "aerobic endurance performance time trial VO2max randomized placebo"
+
+[families.muscle_mass]
+terms = ["muscle mass", "muscle growth", "build muscle", "muscle building", "lean muscle"]
+claim_outcomes = ["muscle_mass"]
+query = "lean body mass fat-free mass muscle hypertrophy randomized placebo"
+
+[families.lean_mass]
+parent = "muscle_mass"
+terms = ["lean mass", "lean body", "lean tissue", "fat-free", "fat free", "ffm", "lbm"]
+query = "lean body mass fat-free mass randomized placebo"
+
+[families.hypertrophy]
+parent = "muscle_mass"
+terms = ["hypertroph", "muscle thickness", "cross-sectional", "cross sectional", "fiber size", "fibre size", "muscle size"]
+query = "muscle hypertrophy muscle thickness cross-sectional area randomized placebo"
+
+[families.recovery]
+terms = ["recovery", "recover", "soreness", "doms", "muscle damage", "creatine kinase", "inflammat"]
+claim_outcomes = ["recovery"]
+query = "recovery muscle damage soreness after exercise randomized placebo"
+
+[families.fatigue]
+terms = ["fatigue", "tiredness", "perceived exertion", "vigor", "vigour"]
+query = "fatigue perceived exertion randomized placebo"
+
+[families.cognition]
+terms = ["memory", "cognit", "attention", "reaction time", "mental", "brain", "executive function", "intelligence"]
+query = "cognition memory randomized placebo"
+
+[families.muscle_creatine]
+terms = ["muscle creatine", "phosphocreatine", "total creatine", "creatine content", "creatine stores", "creatine concentration", "saturat", "uptake", "absorption", "absorbed", "bioavailab", "plasma creatine", "retention of creatine", "creatine levels", "storage of creatine", "creatine storage", "intramuscular creatine", "creatine in muscle", "creatine in skeletal"]
+claim_outcomes = ["absorption"]
+query = "muscle creatine content phosphocreatine uptake supplementation"
+
+[families.energy_metabolism]
+terms = ["atp", "energy production", "energy metabolism", "energy system", "phosphagen", "resynthesis", "fuel"]
+claim_outcomes = ["energy"]
+query = "ATP phosphocreatine resynthesis energy metabolism"
+
+[families.hydration]
+terms = ["hydration", "water retention", "body water", "intracellular water", "extracellular water", "fluid"]
+query = "body water hydration water retention randomized placebo"
+
+[families.body_weight]
+terms = ["body mass", "body weight", "weight gain"]
+query = "body mass body weight randomized placebo"
+
+[families.fat_mass]
+adverse = true
+terms = ["fat mass", "body fat", "adipos"]
+query = "fat mass body fat randomized placebo"
+
+[families.bone]
+terms = ["bone"]
+query = "bone mineral density randomized placebo"
+
+[families.safety]
+adverse = true  # a claim that the supplement increases this outcome claims a harm
+terms = ["side effect", "adverse", "safety", "safe", "cramp", "injur", "tolerab", "harm"]
+claim_outcomes = ["side_effects"]
+query = "adverse events side effects safety randomized placebo"
+
+[families.gastrointestinal]
+parent = "safety"
+terms = ["bloat", "gastrointestinal", "stomach", "diarrh", "nausea", "gut", "digestive"]
+query = "gastrointestinal bloating side effects randomized placebo"
+
+[families.kidney]
+parent = "safety"
+terms = ["kidney", "renal", "creatinine", "glomerular"]
+query = "kidney function renal creatinine randomized placebo"
+
+[families.hair]
+parent = "safety"
+terms = ["hair", "dht", "dihydrotestosterone", "baldness"]
+query = "hair loss dihydrotestosterone randomized placebo"

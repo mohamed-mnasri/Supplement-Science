@@ -259,3 +259,80 @@ The LLM-alone baseline gives a similar spread of verdicts but disagrees with the
 
 **Repeatability.** Retrieval and all scoring are deterministic. Two extraction runs on the same code and data differed on one field of one item (F1 0.895 vs 0.897): Ollama at temperature 0 is not bit-exact on the GPU. Requests now also fix `seed`; LLM suites are compared with a tolerance of one item.
 
+
+### M5 verdict accuracy work (2026-12-10)
+
+**Root causes (dev set only, 22 errors at the start).** About 17 errors came from evidence
+selection and aggregation, not from the model misreading a sentence:
+- **Evidence that did not test the claim was counted:** another outcome (aerobic fitness against a
+  power claim), a combination, results after stopping creatine, another supplement.
+- **Form, dose and number claims** were judged on general creatine evidence.
+- **Direct evidence was missed:** it was in the library, but the claim-worded queries never found it.
+- **Single null trials were read as disproof.**
+
+**Changes**, each versioned and in its own commit:
+- **Structured findings (stance v7).** The per-passage re-check now records outcome, intervention,
+  result type and scope as enums. It replaces the old re-check, so there are no extra model calls.
+- **Evidence gate (eligibility v2, `domain/eligibility.py`)** with a TOML outcome ontology
+  (`domain/outcomes.toml`, 22 families) and reason codes:
+  - `NO_MATCHING_OUTCOME`, `INTERVENTION_MISMATCH`, `CESSATION_NOT_SUPPLEMENTATION`,
+    `COMPARATOR_MISMATCH`, `BETWEEN_GROUP_EFFECT_UNCLEAR`, `INCONCLUSIVE_RESULT`, `FORM_NOT_NAMED`.
+  - Rejected passages are kept for display but don't count.
+- **Verdict table v5.**
+  - A single null trial is inconclusive.
+  - Null results from meta-analyses, or sentences summing up many studies, count against the claim.
+  - Harm claims ("causes cramps") are scored the other way round.
+  - Form-superiority claims need a head-to-head study of that form.
+  - A claim stating a form, dose or number that hasn't been tested gets Insufficient evidence
+    (`FORM_NOT_ESTABLISHED`, `DOSE_NOT_ESTABLISHED`, `NUMERIC_CLAIM_UNVERIFIED`).
+  - The query that found a paper no longer affects its weight.
+- **Retrieval v2.** Adds an outcome-neutral query built from the ontology and a head-to-head
+  query for form claims. Abstract, results and conclusion sections rank first. About 10
+  passages per claim, as before.
+- **Per-outcome verdicts for compound claims.** Built but off: on dev it turned supported claims
+  into Mixed, because each part had too little evidence.
+
+**Dev ablation (58 claims, labels v1).** Three-class and macro F1 from `eval/extra_scores.py`.
+
+| Version | Exact | 3-class | Macro F1 | False Contradicted | Abstention recall |
+|---|---|---|---|---|---|
+| M4 baseline (stance v2, table v2) | 26 (45%) | 29 | 0.38 | 11 | 4/13 |
+| Stance v5 + table v4 (reviews ×2) | 36 (62%) | 42 | 0.48 | 11 | 9/13 |
+| + evidence gate, findings, table v5 | 37 (64%) | 41 | 0.49 | 6 | 11/13 |
+| + retrieval v2 (**locked**) | **40 (69%)** | 44 | 0.51 | 4 | 10/13 |
+| + per-outcome verdicts (rejected) | 32 (55%) | 35 | 0.48 | 3 | 10/13 |
+
+- **Labels v2:** three dev labels were changed with the owner's approval
+  (`eval/datasets/claims_creatine_v1_corrections.jsonl`): specific dose, form or number claims
+  become Insufficient evidence. On labels v2 the locked version scores 41/58 (71%).
+- **Not applied:** four more label changes are proposed in the same file but not applied.
+
+**Frozen (20 claims, run once after locking; never inspected item by item):** 13/20 = 65%
+(Wilson 95% interval 43–82%), up from 11/20 (baseline) and 9/20 (table v4).
+
+| Metric | Result |
+|---|---|
+| Three-class | 13/20 |
+| Macro F1 | 0.54 |
+| False Contradicted | 1 |
+| Abstention recall | 4/5 |
+| Abstention precision | 4/7 |
+| Citation verbatim | 128/139 shown quotes (92%) |
+
+**The 75% target was not met.** The interval still includes 75%, but 20 claims cannot show it.
+
+**Remaining dev errors:**
+- compound claims (m1-15, m1-19, m1-20);
+- testability calls (c22, m1-13);
+- form claims where the head-to-head paper still isn't retrieved (c13, m1-27);
+- interaction claims (caffeine with creatine);
+- about four questionable reference labels.
+
+**Cost.** The same model calls per claim as before; one structured-finding call replaces the old
+re-check. With the answer cache, a full dev re-run after a rule change takes about 5 minutes. GPU
+runs paused at 78°C and resumed at 68°C throughout.
+
+**Next:**
+- a fresh, human-reviewed test set of about 60 claims;
+- fix the retrieval of head-to-head form studies;
+- per-outcome verdicts that pull evidence for each part separately.

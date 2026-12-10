@@ -66,3 +66,15 @@ def test_no_difference_claim_searches_for_an_effect() -> None:
     claim = {"effects": [{"outcome": "strength", "measure": None, "direction": "no_difference"}]}
     _, counter = _queries(claim, "equal gains", "creatine")
     assert counter == "creatine supplementation improved strength"
+
+
+def test_reviews_count_twice() -> None:
+    articles = {
+        "r1": ("supports", True),
+        "t1": ("supports", True),
+        "t2": ("contradicts", True),
+        "t3": ("contradicts", True),
+    }
+    assert decide(True, articles, []).label == "Mixed"  # 2 vs 2
+    v = decide(True, articles, [], reviews=frozenset({"r1"}))
+    assert (v.label, v.supporting, v.contradicting) == ("Supported", 3, 2)

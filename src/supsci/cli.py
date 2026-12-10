@@ -198,6 +198,7 @@ def evaluate(
     split: str = typer.Option("dev", help="dev, frozen or all."),
     num_gpu: int = typer.Option(18, help="GPU layers; -1 = all."),
     limit: int | None = typer.Option(None, help="Only the first N items (smoke test)."),
+    explain: bool = typer.Option(True, help="Write explanations (off = faster tuning runs)."),
 ) -> None:
     """Run an evaluation suite and store its scores (eval schema + eval/results)."""
     from supsci.jobs.evaluate import run_suite
@@ -210,6 +211,7 @@ def evaluate(
         num_gpu=None if num_gpu < 0 else num_gpu,
         limit=limit,
         progress=lambda m: typer.echo(m, err=True),
+        explain=explain,
     )
     typer.echo(json.dumps(record["scores"], indent=2))
 
