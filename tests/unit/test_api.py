@@ -43,7 +43,15 @@ def test_product_comparison_marks_missing_values(monkeypatch: pytest.MonkeyPatch
             "max_daily_servings": maxd,
         }  # fmt: skip
 
-    cell = {"declared": "5 g", "form": None, "per_day_mg": 10000.0, "in_blend": False}
+    cell = [
+        {
+            "declared": "5 g",
+            "name": "Creatine",
+            "form": None,
+            "max_per_day_mg": 10000.0,
+            "in_blend": False,
+        }
+    ]
     table = {
         "products": [
             {"label": label(1, 2), "ingredients": []},
@@ -55,7 +63,7 @@ def test_product_comparison_marks_missing_values(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(explore, "compare_products", lambda _c, _ids: table)
     r = client.get("/products/compare", params={"ids": "1,2"})
     assert r.status_code == 200
-    assert "up to 10000 mg a day" in r.text
+    assert "max 10000 mg a day" in r.text
     assert "not stated" in r.text
 
 

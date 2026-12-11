@@ -15,10 +15,10 @@ DATASETS = Path("eval/datasets")
 FROZEN_HASHES = DATASETS / "frozen_hashes.json"
 
 SUITE_DATASETS = {
-    "rag": "rag_factual_v1.jsonl",
+    "rag": "rag_factual_v2.jsonl",
     "retrieval": "retrieval_creatine_v0.jsonl",
 }
-HELD_OUT = ("frozen", "heldout")
+HELD_OUT = ("frozen", "heldout", "fresh")  # never used for tuning
 
 
 def load(name: str, root: Path = DATASETS) -> list[dict[str, Any]]:
@@ -39,11 +39,10 @@ def frozen_hash(items: list[dict[str, Any]]) -> str:
 
 
 def select(items: list[dict[str, Any]], split: str) -> list[dict[str, Any]]:
-    """split = dev, heldout (or its older name frozen) or all."""
+    """split = dev, heldout, fresh, frozen (older name of heldout) or all."""
     if split == "all":
         return items
-    if split == "dev":
-        return [i for i in items if i["split"] == "dev"]
-    if split in HELD_OUT:
-        return [i for i in items if i["split"] in HELD_OUT]
-    raise ValueError(f"unknown split {split!r}")
+    names = {"frozen": ("frozen", "heldout"), "heldout": ("frozen", "heldout")}.get(split, (split,))
+    if split not in ("dev", *HELD_OUT):
+        raise ValueError(f"unknown split {split!r}")
+    return [i for i in items if i["split"] in names]

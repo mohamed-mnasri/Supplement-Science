@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Compare products</h1>
-<p class="sub">Amounts per serving as declared on each label. Per-day amounts appear only when the label states the maximum servings a day. No product is ranked or recommended.</p>
+<p class="sub">Amounts per serving as declared on each label. Each label row is shown as printed, including operators such as "&lt;"; different forms of an ingredient stay on separate rows and are never added together. A maximum per-day amount appears only when the label states its maximum servings a day and the amount is exact. No product is ranked or recommended.</p>
 {% if t.products|length < 2 %}<div class="card">Pick at least two products on the <a href="/products">products page</a>.</div>{% else %}
 <div class="card" style="overflow-x:auto">
 <table>
@@ -12,12 +12,13 @@
   <tr><td class="small">Ingredients listed</td>{% for p in t.products %}<td>{{ p.ingredients|selectattr('nested_order','none')|list|length }}</td>{% endfor %}</tr>
   {% for key, cells in t.rows %}
   <tr><td><strong>{{ key }}</strong>{% if key in t.shared %} <span class="pill">in all</span>{% endif %}</td>
-    {% for p in t.products %}{% set c = cells.get(p.label.dsld_id) %}
-    <td>{% if c %}{% if c.declared %}{{ c.declared }}{% else %}<span class="na">amount not disclosed</span>{% endif %}
-        {% if c.form %}<br><span class="small">{{ c.form }}</span>{% endif %}
-        {% if c.per_day_mg is not none %}<br><span class="small">up to {{ '%g' % c.per_day_mg }} mg a day</span>{% endif %}
+    {% for p in t.products %}{% set entries = cells.get(p.label.dsld_id) %}
+    <td>{% if entries %}{% for c in entries %}{% if not loop.first %}<hr style="border:0;border-top:1px dashed var(--line)">{% endif %}
+        {% if c.declared %}{{ c.declared }} <span class="small">per serving</span>{% else %}<span class="na">amount not disclosed</span>{% endif %}
+        {% if c.name and c.name|lower != key %}<br><span class="small">{{ c.name }}</span>{% endif %}
+        {% if c.max_per_day_mg is not none %}<br><span class="small">max {{ '%g' % c.max_per_day_mg }} mg a day (label maximum servings)</span>{% endif %}
         {% if c.in_blend %}<br><span class="small">in a blend</span>{% endif %}
-      {% else %}<span class="na">—</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}{% else %}<span class="na">—</span>{% endif %}</td>{% endfor %}</tr>
   {% endfor %}
 </table></div>{% endif %}
 {% endblock %}

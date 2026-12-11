@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-from supsci.domain.checks import normalize, numbers_in, quote_found
+from supsci.domain.checks import NEGATIONS, UNITS, digits, normalize, quantities, quote_found
 from supsci.evaluation.datasets import SUITE_DATASETS, file_hash, load, select
 from supsci.evaluation.metrics import mean, ndcg_at_k, precision_at_k, recall_at_k, wilson
 
@@ -104,32 +104,57 @@ def run_retrieval(
 
 # ----------------------------------------------------------------------- rag
 
-_NUMBER_WORDS = {
-    "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
-    "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13",
-    "fourteen": "14", "fifteen": "15", "sixteen": "16", "eighteen": "18", "twenty": "20",
-    "twenty-four": "24", "thirty-eight": "38", "sixty-six": "66",
-}  # fmt: skip
-_STOP = {"a", "an", "the", "and", "of", "for", "in", "to", "vs", "per", "day", "a day", "or"}
+_STOP = {"a", "an", "the", "and", "of", "for", "in", "to", "vs", "per", "day", "or", "each"}
 
 
-def _words(text: str) -> str:
-    t = normalize(text)
-    for w, d in sorted(_NUMBER_WORDS.items(), key=lambda kv: -len(kv[0])):
-        t = re.sub(rf"\b{w}\b", d, t)
-    return t
+def _ordered_subsequence(needles: list[str], hay: list[str]) -> bool:
+    it = iter(hay)
+    return all(any(n == h for h in it) for n in needles)
 
 
-def answer_correct(expected: str, answer: str) -> bool:
-    """Code rule, reviewed by hand in the results notes: every number in the expected answer
-    appears in the answer, and at least 60% of its other content words do (by 4-letter stem)."""
-    exp, got = _words(expected), _words(answer)
-    if not numbers_in(exp) <= numbers_in(got):
+def _group_ok(label: str, number: str, answer: str) -> bool:
+    """The number appears within eight words after the group label."""
+    words = normalize(digits(answer)).split()
+    for k, w in enumerate(words):
+        if w.startswith(label.lower()):
+            window = " ".join(words[k + 1 : k + 9])
+            if number in {n for n, _ in quantities(window)}:
+                return True
+    return False
+
+
+def answer_correct(expected: str, answer: str, groups: list[list[str]] | None = None) -> bool:
+    """Automated check, always reported next to a manual review:
+
+    - every quantity of the expected answer is in the answer with the same unit
+      ("5 g" does not match "5 mg"; number words count, "six hundred" is not "six");
+    - quantities sharing a unit keep the expected order (catches swapped values);
+    - optional `groups` ([label, number]) must appear together (catches reversed groups);
+    - no negation in the answer that the expected answer lacks;
+    - at least 60% of the other content words, by 4-letter stem.
+    """
+    exp_q, got_q = quantities(expected), quantities(answer)
+    got_set = set(got_q)
+    got_nums = {n for n, _ in got_q}
+    for n, u in exp_q:
+        if (u is None and n not in got_nums) or (u is not None and (n, u) not in got_set):
+            return False
+    for unit in {u for _, u in exp_q if u}:
+        exp_seq = [n for n, u in exp_q if u == unit]
+        got_seq = [n for n, u in got_q if u == unit]
+        if len(exp_seq) > 1 and not _ordered_subsequence(exp_seq, got_seq):
+            return False
+    if groups and not all(_group_ok(label, num, answer) for label, num in groups):
         return False
-    words = [w for w in re.findall(r"[a-zβ-]+", exp) if w not in _STOP and len(w) > 2]
+    neg = set(re.findall(r"[a-z]+", normalize(answer))) & NEGATIONS
+    if neg and not set(re.findall(r"[a-z]+", normalize(expected))) & NEGATIONS:
+        return False
+    exp, got = normalize(digits(expected)), normalize(digits(answer))
+    words = [
+        w for w in re.findall(r"[a-zβ-]+", exp) if w not in _STOP and w not in UNITS and len(w) > 2
+    ]
     if not words:
         return True
-    # Stems, so "12-week" matches "weeks" and "dissolved" matches "dissolving".
     return sum(1 for w in words if w[:4] in got) / len(words) >= 0.6
 
 
@@ -142,20 +167,27 @@ def run_rag(
     from supsci.rag import MODEL, RAG_VERSION, ask
 
     per_item: dict[str, Any] = {}
-    n_ans = correct = hit = grounded = 0
+    n_ans = correct = hit = grounded = extract = 0
     shown = shown_ok = raw = raw_ok = 0
     n_un = un_ok = n_oos = oos_ok = n_ns = ns_ok = 0
     with engine.connect() as conn:
         for n, item in enumerate(items, 1):
             a = ask(conn, item["question"], item["pmcids"], num_gpu=num_gpu)
-            passage = normalize(item["supporting_passage"])
-            in_sources = bool(passage) and any(passage in normalize(s["text"]) for s in a.sources)
+            passages = [
+                normalize(p)
+                for p in item.get("supporting_passages") or [item["supporting_passage"]]
+                if p
+            ]
+            in_sources = bool(passages) and all(
+                any(p in normalize(s["text"]) for s in a.sources) for p in passages
+            )
             # Re-check every displayed quote independently of the pipeline.
             texts = {s["id"]: s["text"] for s in a.sources}
+            minw = {s["id"]: 2 if s["chunk_id"] is None else 3 for s in a.sources}
             ok_quotes = [
                 c
                 for c in a.citations
-                if quote_found(c["quote"], texts.get(c["source"].strip("[] "), ""), 3)
+                if quote_found(c["quote"], texts.get(c["source"], ""), minw.get(c["source"], 3))
             ]
             shown += len(a.citations)
             shown_ok += len(ok_quotes)
@@ -167,19 +199,24 @@ def run_rag(
                 "citations": a.citations,
                 "rejected": a.rejected,
                 "note": a.note,
+                "mode": a.mode,
                 "passage_retrieved": in_sources,
             }
             if item["answerable"]:
                 n_ans += 1
                 hit += in_sources
-                ok = a.status == "answered" and answer_correct(item["expected_answer"], a.answer)
-                cited = {c["source"].strip("[] ") for c in ok_quotes}
-                g = a.status == "answered" and any(
-                    passage in normalize(texts[s]) for s in cited if s in texts
+                ok = a.status == "answered" and answer_correct(
+                    item["expected_answer"], a.answer, item.get("groups")
+                )
+                cited = [texts[c["source"]] for c in ok_quotes if c["source"] in texts]
+                # Overlap, not semantic support: every labelled passage lies in a cited source.
+                g = a.status == "answered" and all(
+                    any(p in normalize(t) for t in cited) for p in passages
                 )
                 correct += ok
                 grounded += g
-                row |= {"correct": ok, "grounded": g}
+                extract += a.status == "answered" and a.mode == "extractive"
+                row |= {"correct": ok, "cites_labelled_passage": g}
             else:
                 n_un += 1
                 good = a.status != "answered"
@@ -197,7 +234,8 @@ def run_rag(
         "items": len(items),
         "factual_accuracy": _rate(correct, n_ans),
         "retrieval_hit_rate": _rate(hit, n_ans),
-        "grounding_correctness": _rate(grounded, n_ans),
+        "cites_labelled_passage": _rate(grounded, n_ans),
+        "extractive_fallback": _rate(extract, n_ans),
         "displayed_quote_verbatim": _rate(shown_ok, shown),
         "model_quote_verbatim": _rate(raw_ok, raw),
         "unanswerable_declined": _rate(un_ok, n_un),
@@ -236,7 +274,8 @@ def run_suite(
         "code_commit": _commit(),
         "versions": versions,
         "label_provenance": dict(provenance),
-        "provisional": "ai_drafted" in provenance,
+        # Labels count as final only after an independent human review.
+        "provisional": any(p != "human_reviewed" for p in provenance),
         "started_at": started.isoformat(timespec="seconds"),
         "scores": scores,
     }

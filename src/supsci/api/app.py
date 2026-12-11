@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy import Connection, create_engine
@@ -22,6 +23,7 @@ from supsci.config import get_settings
 
 app = FastAPI(title="Supplement Science")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 _engine = None
 
 SUPPLEMENTS = list(explore.SUPPLEMENTS)
@@ -88,10 +90,11 @@ def research(
     supplement: str = "",
     study_type: str = "",
     year_from: str = "",
+    page_no: Annotated[int, Query(alias="page", ge=1)] = 1,
 ) -> HTMLResponse:
     year = int(year_from) if year_from.isdigit() else None
     with db() as conn:
-        rows = explore.search_papers(conn, q, supplement, study_type, year)
+        rows, notice = explore.search_papers(conn, q, supplement, study_type, year, page_no)
     return page(
         request,
         "research.html",
@@ -101,6 +104,9 @@ def research(
         study_type=study_type,
         year_from=year_from,
         study_types=explore.STUDY_TYPES,
+        page_no=page_no,
+        notice=notice,
+        has_next=len(rows) == explore.PAGE_SIZE,
     )
 
 
@@ -164,9 +170,8 @@ def api_product(dsld_id: int) -> dict[str, Any]:
 @app.get("/api/papers")
 def api_papers(q: str = "", supplement: str = "") -> list[dict[str, Any]]:
     with db() as conn:
-        return [
-            r.paper | {"excerpts": r.excerpts} for r in explore.search_papers(conn, q, supplement)
-        ]
+        rows, _notice = explore.search_papers(conn, q, supplement)
+    return [r.paper | {"excerpts": r.excerpts} for r in rows]
 
 
 @app.get("/api/papers/{pmcid}")

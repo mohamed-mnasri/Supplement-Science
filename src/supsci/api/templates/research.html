@@ -7,24 +7,29 @@
   <input type="search" name="q" value="{{ q }}" placeholder="e.g. creatine and sleep deprivation, caffeine dose for endurance">
   <select name="supplement"><option value="">All supplements</option>
     {% for s in supplements %}<option value="{{ s }}" {{ 'selected' if s == supplement }}>{{ s }}</option>{% endfor %}</select>
-  <select name="study_type"><option value="">Any study type</option>
+  <select name="study_type"><option value="">Any study type (automatic label)</option>
     {% for k, v in study_types.items() %}<option value="{{ k }}" {{ 'selected' if k == study_type }}>{{ v }}</option>{% endfor %}</select>
   <input type="text" name="year_from" value="{{ year_from }}" placeholder="From year" size="8">
   <button>Search</button>
 </form>
 </div>
+{% if notice %}<div class="card small">{{ notice }}</div>{% endif %}
 <form method="get" class="card">
   <div class="bar" style="justify-content:space-between"><span class="small">{{ rows|length }} papers. Tick papers to ask questions or compare them.</span>
     <span><button formaction="/ask">Ask about selected</button> <button class="alt" formaction="/research/compare">Compare selected</button></span></div>
   <table>
   {% for r in rows %}{% set p = r.paper %}
     <tr><td style="width:28px"><input type="checkbox" name="ids" value="{{ p.pmcid }}"></td>
-      <td><a href="/research/{{ p.pmcid }}">{{ p.title|safe }}</a>
+      <td><a href="/research/{{ p.pmcid }}">{{ p.title }}</a>
         <div class="small">{{ p.journal or '' }} · {{ p.pub_year or 'year not stated' }} · {{ p.pmcid }}
-          · <span class="pill">{{ p.study_type_label }}</span>{% for s in p.supplements or [] %}<span class="pill">{{ s }}</span>{% endfor %}</div>
+          · <span class="pill" title="Assigned automatically by a small local model during screening; often wrong">{{ p.study_type_label }} (auto)</span>{% for s in p.supplements or [] %}<span class="pill">{{ s }}</span>{% endfor %}</div>
         {% for e in r.excerpts %}<div class="small" style="margin-top:4px"><em>{{ e.section }}:</em> {{ e.text[:260] }}…</div>{% endfor %}
       </td></tr>
   {% else %}<tr><td>No papers found.</td></tr>{% endfor %}
   </table>
+  {% set base = '/research?q=' ~ (q|urlencode) ~ '&supplement=' ~ (supplement|urlencode) ~ '&study_type=' ~ (study_type|urlencode) ~ '&year_from=' ~ (year_from|urlencode) %}
+  <p class="small">Page {{ page_no }}
+    {% if page_no > 1 %} · <a href="{{ base }}&page={{ page_no - 1 }}">previous</a>{% endif %}
+    {% if has_next %} · <a href="{{ base }}&page={{ page_no + 1 }}">next</a>{% endif %}</p>
 </form>
 {% endblock %}
