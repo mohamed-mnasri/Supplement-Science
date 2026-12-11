@@ -122,14 +122,15 @@ def _words(text: str) -> str:
 
 def answer_correct(expected: str, answer: str) -> bool:
     """Code rule, reviewed by hand in the results notes: every number in the expected answer
-    appears in the answer, and at least 60% of its other content words do."""
+    appears in the answer, and at least 60% of its other content words do (by 4-letter stem)."""
     exp, got = _words(expected), _words(answer)
     if not numbers_in(exp) <= numbers_in(got):
         return False
     words = [w for w in re.findall(r"[a-zβ-]+", exp) if w not in _STOP and len(w) > 2]
     if not words:
         return True
-    return sum(1 for w in words if w in got) / len(words) >= 0.6
+    # Stems, so "12-week" matches "weeks" and "dissolved" matches "dissolving".
+    return sum(1 for w in words if w[:4] in got) / len(words) >= 0.6
 
 
 def run_rag(

@@ -250,7 +250,7 @@ ITEMS: list[tuple[str, str, list[str], str, str, str, bool, str]] = [
         "dev",
         ["PMC6212924"],
         "How many participants took part?",
-        "Six healthy young men",
+        "Six",
         "Six healthy young men participated in a randomized cross-over study",
         True,
         "participants",

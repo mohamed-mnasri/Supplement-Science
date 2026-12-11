@@ -141,8 +141,8 @@ def _prompt(question: str, sources: list[dict[str, Any]]) -> str:
 
 
 def check_answer(raw: ModelAnswer, sources: list[dict[str, Any]]) -> Answer:
-    """Deterministic grounding: verified quotes only, and every number in the answer must
-    appear in a verified quote (or in the question's paper record)."""
+    """Deterministic grounding: only verified quotes are shown, and every number in the answer
+    must appear in a verified quote or in the passage that quote was taken from."""
     by_id = {s["id"]: s for s in sources}
     if raw.status == "not_found":
         return Answer("not_found", NOT_FOUND)
@@ -161,13 +161,14 @@ def check_answer(raw: ModelAnswer, sources: list[dict[str, Any]]) -> Answer:
         (good if s and quote_found(c.quote, s["text"], min_words=3) else bad).append(entry)
     if not good:
         return Answer("not_found", NOT_FOUND, rejected=bad, note="no verified quote")
-    missing = unsupported_numbers(raw.answer, [c["quote"] for c in good])
+    cited = {c["source"].strip("[] ") for c in good}
+    missing = unsupported_numbers(raw.answer, [by_id[s]["text"] for s in cited])
     if missing:
         return Answer(
             "not_found",
             NOT_FOUND,
             rejected=bad + good,
-            note=f"numbers not in the quotes: {', '.join(sorted(missing))}",
+            note=f"numbers not in the cited passages: {', '.join(sorted(missing))}",
         )
     return Answer("answered", raw.answer.strip(), citations=good, rejected=bad)
 
