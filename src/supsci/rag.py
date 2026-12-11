@@ -158,7 +158,9 @@ def check_answer(raw: ModelAnswer, sources: list[dict[str, Any]]) -> Answer:
             "section": s["section"] if s else None,
             "chunk_id": s["chunk_id"] if s else None,
         }
-        (good if s and quote_found(c.quote, s["text"], min_words=3) else bad).append(entry)
+        # Bibliographic fields are short ("Journal: Pharmaceutics"), so two words suffice there.
+        need = 2 if s and s["chunk_id"] is None else 3
+        (good if s and quote_found(c.quote, s["text"], min_words=need) else bad).append(entry)
     if not good:
         return Answer("not_found", NOT_FOUND, rejected=bad, note="no verified quote")
     cited = {c["source"].strip("[] ") for c in good}

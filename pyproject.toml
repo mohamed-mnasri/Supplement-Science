@@ -50,7 +50,7 @@ default-groups = ["dev"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = ["dbt"]
+extend-exclude = ["dbt", "eval/archive"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]

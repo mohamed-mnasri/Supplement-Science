@@ -48,7 +48,7 @@ def test_quote_from_wrong_source_is_rejected() -> None:
 
 def test_bracketed_source_ids_are_accepted() -> None:
     a = check_answer(answer("It was in Nutrients.", ("[S1]", "Journal: Nutrients")), SOURCES)
-    assert a.status == "not_found"  # two words: below the three-word minimum
+    assert a.status == "answered"  # two words are enough in the bibliographic record
     a = check_answer(
         answer("Published in 2021.", ("[S1]", "Journal: Nutrients. Publication year: 2021")),
         SOURCES,

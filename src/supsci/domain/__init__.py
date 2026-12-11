@@ -1,1 +1,1 @@
-"""Pure logic with no I/O: units, doses, applicability, evidence levels, verdict rules."""
+"""Pure logic with no I/O: unit conversion, screening rules and quote/number checks."""

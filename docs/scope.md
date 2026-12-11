@@ -1,36 +1,47 @@
 # Scope
 
-Approved 2026-12-07 (Phase 0). Changes need an ADR.
+Approved 2026-12-11 (ADR-026). Replaces the verdict-engine scope, kept in
+[archive/scope-verdict-engine.md](archive/scope-verdict-engine.md).
 
-**Supplement Science: Multilingual Sports Nutrition Intelligence Platform.** It examines sports nutrition marketing claims, compares declared formulations with published research, retrieves supporting and contradicting evidence, and explains transparent, evidence-grounded verdicts. It separates what manufacturers claim, what labels declare, what research supports, whether that research applies to the actual formulation, and what remains uncertain.
+**Supplement Science** is a supplement research and intelligence platform: it integrates
+supplement label data and open-access scientific literature through hybrid RAG, semantic search,
+structured product comparison and source-grounded research assistance.
 
-It is an evidence intelligence platform, not a recommendation engine. No diagnosis, personal prescriptions, safety certification or unsupported health claims.
+## Features
 
-## Functional scope
+1. Product explorer (DSLD labels; manufacturer statements shown as printed; missing data shown
+   as not stated).
+2. Product comparison (deterministic; per serving separate from per day; no inferred daily dose;
+   no scores or recommendations).
+3. Research explorer (all covered supplements; browse, natural-language hybrid search, filters).
+4. Ask the papers (retrieval restricted to selected papers; one model call; verified quotes;
+   "could not be established" when the papers don't say; declines efficacy, advice and
+   reconciliation questions; per-paper attribution, no consensus).
+5. Research comparison (two to four papers side by side; unavailable where not recorded; no
+   quality judgement).
+6. Label history (deterministic differences between linked label versions; limitations stated).
 
-| # | Feature | Approved shape |
-| --- | --- | --- |
-| 1 | Marketing Claim Compiler | Turns claims into schema-validated, PICO-style structured claims; unknown fields stay unknown. Claim sources per ADR-001. Evaluated on human-labelled examples. |
-| 2 | Ingredient vs Evidence Gap | Compares declared ingredient identity, form, amount, units and serving with study conditions, including proprietary blends. Deterministic maths. Matching a study dose is not proof of efficacy. |
-| 3 | Evidence Review | Contradiction-aware retrieval: supporting, contradicting, inconclusive, indirect evidence and reviews. Techniques kept only if evaluation justifies them. No manufactured disagreement; no paper counting as consensus. |
-| 4 | Supplement Comparison | Ingredients, forms, amounts, transparency, applicability, claim assessments, gaps, user-entered prices and unit costs. No live pricing. Cheaper is not better. |
-| 5 | Multilingual RAG | English, Arabic, French, Japanese queries over a mainly English corpus; answers in the chosen language with original citations; one shared index. Validation per ADR-009. |
-| 6 | Research Quality Assessment | Observable study characteristics (design, size, population, comparator, duration, outcomes, limitations, funding, conflicts, date, retraction). No automated GRADE/Cochrane, no credibility percentages. |
-| 7 | Evidence-Level Distinction | Ingredient, formulation, exact-product, indirect, insufficient. The level shapes the verdict. |
-| 8 | Explainable Verdicts | Supported, conditional, mixed, contradicted, insufficient, unable to assess. Fully traceable. "Not retrieved" is distinct from "refuted". Abstains when unsure. |
-| 9 | Historical Formulation Tracking | Core scope (ADR-010). Built on NIH "same product" label links; version order and capture dates labelled inferred; each reported change confirmed by hand. Never claims when a manufacturer changed a formula. |
+## Out of scope
 
-Initial ingredient shortlist for Phase 1 testing (ADR-005): creatine, caffeine, beta-alanine, citrulline, BCAAs, EAAs, whey and plant protein, pre-workout blends. Delivery starts with a creatine vertical slice (ADR-004).
+Verdicts on claims, stance classification, evidence weighting, consensus or contradiction
+resolution, applicability or dose-adequacy judgements, effectiveness or quality scores,
+multilingual queries or translation, medical or dosing advice, product rankings, live prices.
 
-## Excluded
+## Coverage
 
-B2B dashboard; camera, OCR or barcode input; personalised prescriptions; diagnosis; health profiles; live price scraping; paid APIs; unnecessary multi-agent designs; fine-tuning without demonstrated need. Fat burners, testosterone boosters, steroids, hormones and general supplements are out of the initial category scope.
+Eight supplements (creatine, protein, caffeine, BCAAs, beta-alanine, pre-workout blends,
+citrulline, EAAs); 2,534 label versions of 1,434 products; 1,031 screened papers with full text
+chunked and embedded (31,031 passages).
 
-## Non-functional requirements
+## Limitations
 
-- **Must demonstrate meaningfully:** Kubernetes, Terraform, PostgreSQL, pgvector, embeddings, vector search, advanced RAG, incremental ingestion, data modelling, data quality validation, automated evaluation, source citations, access control, privacy protection, CI/CD, observability, failure handling and recovery.
-- **Zero cost and licensing:** free and open-source tools only, no paid APIs. Research full text only from CC BY and CC0 articles (ADR-003).
-- **Business-ready engineering:** idempotent incremental ingestion, retries, failed-record handling, lineage, dataset and document versioning, structured logging, token and compute accounting (in place of money cost tracking), resource monitoring, reproducible deployments.
-- **Access control:** a limited but real scenario, such as public research vs private workspace documents.
-- **Evaluation:** baselines first; a frozen evaluation set kept apart from development data; synthetic, human-reviewed and independently validated examples labelled as such. Provisional targets (85% Recall@10, 85% extraction F1, 95% citation correctness) are to be set properly after Phase 1 baselines.
-- **Honesty:** a local cluster is not production high availability; no invented metrics.
+- Labels are the products NIH holds for the search terms used, not the whole market. NIH capture
+  dates are not formulation dates; version order is inferred; history differences are detected
+  automatically and not confirmed by hand.
+- Author names are not stored (the ingest kept the citation string, not the author list); the
+  app links to the original article instead.
+- The paper assistant answers from at most eight passages; information elsewhere in a long paper
+  can be missed, and then it says the answer could not be established. Tables and figures are not
+  read.
+- Study type comes from a small local model during screening and can be wrong.
+- Answers take roughly 20–60 seconds on the development laptop (RTX-class GPU, 4B model).

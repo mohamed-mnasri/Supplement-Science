@@ -225,9 +225,7 @@ def run_suite(
         scores, per_item, versions = run_rag(engine, items, num_gpu, progress)
     else:
         raise ValueError(f"unknown suite {suite!r}")
-    provenance = Counter(
-        i.get("verdict_provenance") or i.get("provenance") or "unknown" for i in items
-    )
+    provenance = Counter(i.get("provenance") or "unknown" for i in items)
     record: dict[str, Any] = {
         "suite": suite,
         "suite_version": SUITE_VERSION,

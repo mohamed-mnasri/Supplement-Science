@@ -1,7 +1,7 @@
 """Label amounts to milligrams, in Python (mirrors dbt/seeds/units.csv).
 
 The dbt models do this conversion in SQL for the stored tables; this function does the same for
-code that works on a single amount (verdict rules, the API). A test keeps both in step with the
+code that works on a single amount (tests and one-off scripts). A test keeps both in step with the
 seed file, so a unit added there must give the same answer here.
 """
 
