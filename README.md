@@ -1,11 +1,8 @@
 # Supplement Science
 
-An AI-powered supplement research and intelligence platform. It brings together supplement
-label data and open-access scientific literature through hybrid retrieval (keyword + semantic
-search), structured product comparison and source-grounded research assistance.
+An end-to-end Retrieval-Augmented Generation (RAG) and data engineering platform for supplement research and product intelligence. It combines structured supplement label data with unstructured scientific literature through hybrid keyword and vector retrieval, enabling source-grounded research Q&A, verified citations, ingredient comparison and historical formulation tracking.
 
-It runs entirely on a laptop: PostgreSQL with pgvector in Docker, a local LLM (Qwen 3.5 4B) and
-embedding model (BGE-M3) served by Ollama, dbt for the label data models and a FastAPI web app. The app also runs as a container on a local kind cluster managed by Terraform.
+Built with Python, PostgreSQL, pgvector, dbt, BGE-M3, Ollama and FastAPI, the platform runs entirely locally using a 4B language model. Application deployment is supported through Docker, Kubernetes and Terraform, with automated testing and GitHub Actions CI.
 
 ## What it does
 
