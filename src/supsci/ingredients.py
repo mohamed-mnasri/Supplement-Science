@@ -53,7 +53,12 @@ INGREDIENTS = {
             "or guanidinoacetic acid); creatine only as a blood or urine marker (creatine "
             "kinase, creatinine); articles about something else that mention creatine in passing",
             marker=r"creatine\s+(kinase|phosphokinase)|serum creatinine|\bCK\b",
-            supplement=r"creatine\s+(monohydrate\s+)?(supplement|loading|intake|ingestion)",
+            # Any creatine intervention: a named form, "dietary creatine", "form of creatine" or a
+            # dosing word. A trial that also measures creatine kinase must not be excluded.
+            supplement=r"creatine\s+(monohydrate|ethyl ester|hydrochloride|hcl|nitrate|citrate|"
+            r"malate|pyruvate|chelate|phosphate|alpha-ketoglutarate|supplement|loading|intake|"
+            r"ingestion|administration|group|plus|and placebo)|(dietary|oral|buffered) creatine|"
+            r"forms? of creatine|kre-alkalyn|\bCrM\b",
         ),
         Ingredient(
             "caffeine",

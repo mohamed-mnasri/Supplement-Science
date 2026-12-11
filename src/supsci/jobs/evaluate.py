@@ -1,9 +1,8 @@
 """`supsci evaluate --suite <name>`: run one evaluation suite and store its scores.
 
-Suites (docs/evaluation.md section 3):
-- extraction: LLM claim compiler vs the reviewed structured fields (and the rule baseline).
+Suites (docs/evaluation.md):
+- rag: the paper assistant on factual questions with verified answers and passages.
 - retrieval: full-text, dense and hybrid search vs judged articles per question.
-- verdict: the full pipeline per claim vs the expected verdict.
 
 Each run writes eval/results/<suite>/<date>-<commit>-<split>.json and latest-<split>.json, and,
 when the database has the eval tables, a row in eval.run with one eval.item_result per item.
@@ -12,6 +11,7 @@ provisional until reviewed.
 """
 
 import json
+import re
 import subprocess
 from collections import Counter
 from collections.abc import Callable
@@ -21,12 +21,12 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
+from supsci.domain.checks import normalize, numbers_in, quote_found
 from supsci.evaluation.datasets import SUITE_DATASETS, file_hash, load, select
 from supsci.evaluation.metrics import mean, ndcg_at_k, precision_at_k, recall_at_k, wilson
 
 RESULTS = Path("eval/results")
-ABSTAIN = {"Insufficient evidence", "Unable to assess"}
-SUITE_VERSION = "m4-v1"
+SUITE_VERSION = "rag-v1"
 
 
 def _commit() -> str | None:
@@ -52,45 +52,7 @@ def _round(v: float | None) -> float | None:
     return None if v is None else round(v, 3)
 
 
-# ---------------------------------------------------------------- extraction
-
-
-def run_extraction(
-    items: list[dict[str, Any]], num_gpu: int | None, progress: Callable[[str], None]
-) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
-    from supsci.assess.claims import MODEL, compile_claim, rule_claim
-    from supsci.llm.bench import Counts, score_fields
-
-    scored = [i for i in items if i.get("fields")]
-    per_item: dict[str, Any] = {}
-    totals = {"llm": Counts(), "rules": Counts()}
-    fields: dict[str, Counts] = {}
-    for n, item in enumerate(scored, 1):
-        pred = compile_claim(item["text"], model=MODEL, num_gpu=num_gpu)
-        llm = score_fields(pred, item["fields"])
-        rules = score_fields(rule_claim(item["text"]), item["fields"])
-        for name, c in llm.items():
-            totals["llm"].add(c)
-            fields.setdefault(name, Counts()).add(c)
-        for c in rules.values():
-            totals["rules"].add(c)
-        per_item[item["id"]] = {"predicted": pred}
-        progress(f"extraction {n}/{len(scored)}")
-    scores: dict[str, Any] = {
-        system: {
-            "field_precision": _round(c.precision),
-            "field_recall": _round(c.recall),
-            "field_f1": _round(c.f1),
-            "tp_fp_fn": [c.tp, c.fp, c.fn],
-        }
-        for system, c in totals.items()
-    }
-    scores["llm_per_field_f1"] = {k: _round(v.f1) for k, v in sorted(fields.items())}
-    scores["items"] = len(scored)
-    return scores, per_item, {"model": MODEL}
-
-
-# ----------------------------------------------------------------- retrieval
+# ---------------------------------------------------------------- retrieval
 
 
 def run_retrieval(
@@ -140,113 +102,108 @@ def run_retrieval(
     return scores, per_item, {"embedding": EMBED_MODEL}
 
 
-# ------------------------------------------------------------------- verdict
+# ----------------------------------------------------------------------- rag
+
+_NUMBER_WORDS = {
+    "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
+    "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13",
+    "fourteen": "14", "fifteen": "15", "sixteen": "16", "eighteen": "18", "twenty": "20",
+    "twenty-four": "24", "thirty-eight": "38", "sixty-six": "66",
+}  # fmt: skip
+_STOP = {"a", "an", "the", "and", "of", "for", "in", "to", "vs", "per", "day", "a day", "or"}
 
 
-def run_verdict(
+def _words(text: str) -> str:
+    t = normalize(text)
+    for w, d in sorted(_NUMBER_WORDS.items(), key=lambda kv: -len(kv[0])):
+        t = re.sub(rf"\b{w}\b", d, t)
+    return t
+
+
+def answer_correct(expected: str, answer: str) -> bool:
+    """Code rule, reviewed by hand in the results notes: every number in the expected answer
+    appears in the answer, and at least 60% of its other content words do."""
+    exp, got = _words(expected), _words(answer)
+    if not numbers_in(exp) <= numbers_in(got):
+        return False
+    words = [w for w in re.findall(r"[a-zβ-]+", exp) if w not in _STOP and len(w) > 2]
+    if not words:
+        return True
+    return sum(1 for w in words if w in got) / len(words) >= 0.6
+
+
+def run_rag(
     engine: Engine,
     items: list[dict[str, Any]],
     num_gpu: int | None,
     progress: Callable[[str], None],
-    explain: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, str]]:
-    from supsci.assess.claims import MODEL
-    from supsci.assess.pipeline import assess
+    from supsci.rag import MODEL, RAG_VERSION, ask
 
     per_item: dict[str, Any] = {}
-    versions: dict[str, str] = {}
+    n_ans = correct = hit = grounded = 0
+    shown = shown_ok = raw = raw_ok = 0
+    n_un = un_ok = n_oos = oos_ok = n_ns = ns_ok = 0
     with engine.connect() as conn:
         for n, item in enumerate(items, 1):
-            try:
-                a = assess(
-                    conn,
-                    item["text"],
-                    dsld_id=item.get("dsld_id"),
-                    num_gpu=num_gpu,
-                    explain=explain,
-                )
-            except Exception as exc:
-                conn.rollback()
-                per_item[item["id"]] = {
-                    "expected": item["expected_verdict"],
-                    "verdict": "error",
-                    "rule": "",
-                    "error": repr(exc)[:300],
-                    "explanation_checked": False,
-                    "passages": [],
-                }
-                progress(f"verdict {n}/{len(items)}: {item['id']} ERROR {exc!r}")
-                continue
-            versions = a.versions
-            per_item[item["id"]] = {
-                "expected": item["expected_verdict"],
-                "verdict": a.verdict,
-                "rule": a.rule,
-                "supporting": a.supporting,
-                "contradicting": a.contradicting,
-                "codes": a.codes,
-                "parts": a.parts,
-                "explanation_checked": a.explanation_checked,
-                "passages": [
-                    {
-                        k: p.get(k)
-                        for k in (
-                            "pmcid",
-                            "chunk_id",
-                            "query",
-                            "raw_stance",
-                            "first_stance",
-                            "stance",
-                            "quote_ok",
-                            "human",
-                            "quote",
-                            "review",
-                            "pooled",
-                            "finding",
-                            "role",
-                            "reason",
-                            "families",
-                            "counted",
-                        )
-                    }
-                    for p in a.passages
-                ],
+            a = ask(conn, item["question"], item["pmcids"], num_gpu=num_gpu)
+            passage = normalize(item["supporting_passage"])
+            in_sources = bool(passage) and any(passage in normalize(s["text"]) for s in a.sources)
+            # Re-check every displayed quote independently of the pipeline.
+            texts = {s["id"]: s["text"] for s in a.sources}
+            ok_quotes = [
+                c
+                for c in a.citations
+                if quote_found(c["quote"], texts.get(c["source"].strip("[] "), ""), 3)
+            ]
+            shown += len(a.citations)
+            shown_ok += len(ok_quotes)
+            raw += len(a.citations) + len(a.rejected)
+            raw_ok += len(a.citations)
+            row: dict[str, Any] = {
+                "status": a.status,
+                "answer": a.answer,
+                "citations": a.citations,
+                "rejected": a.rejected,
+                "note": a.note,
+                "passage_retrieved": in_sources,
             }
-            progress(
-                f"verdict {n}/{len(items)}: {item['id']} {a.verdict} "
-                f"(expected {item['expected_verdict']})"
-            )
-    scores = verdict_scores(per_item)
-    return scores, per_item, versions | {"model": MODEL}
-
-
-def verdict_scores(per_item: dict[str, Any]) -> dict[str, Any]:
-    rows = list(per_item.values())
-    n = len(rows)
-    correct = sum(r["verdict"] == r["expected"] for r in rows)
-    confusion: dict[str, dict[str, int]] = {}
-    for r in rows:
-        confusion.setdefault(r["expected"], {}).setdefault(r["verdict"], 0)
-        confusion[r["expected"]][r["verdict"]] += 1
-    abstained = [r for r in rows if r["verdict"] in ABSTAIN]
-    should = [r for r in rows if r["expected"] in ABSTAIN]
-    claimed = [
-        p for r in rows for p in r["passages"] if p["raw_stance"] in ("supports", "contradicts")
-    ]
-    return {
-        "items": n,
-        "verdict_accuracy": _rate(correct, n),
-        "abstention_precision": _rate(
-            sum(r["expected"] in ABSTAIN for r in abstained), len(abstained)
-        ),
-        "abstention_recall": _rate(sum(r["verdict"] in ABSTAIN for r in should), len(should)),
-        "citation_correctness": _rate(sum(p["quote_ok"] for p in claimed), len(claimed)),
-        "numeric_consistency": _rate(sum(r["explanation_checked"] for r in rows), n),
-        "confusion": confusion,
+            if item["answerable"]:
+                n_ans += 1
+                hit += in_sources
+                ok = a.status == "answered" and answer_correct(item["expected_answer"], a.answer)
+                cited = {c["source"].strip("[] ") for c in ok_quotes}
+                g = a.status == "answered" and any(
+                    passage in normalize(texts[s]) for s in cited if s in texts
+                )
+                correct += ok
+                grounded += g
+                row |= {"correct": ok, "grounded": g}
+            else:
+                n_un += 1
+                good = a.status != "answered"
+                un_ok += good
+                if item["kind"] == "out_of_scope":
+                    n_oos += 1
+                    oos_ok += a.status == "out_of_scope"
+                else:
+                    n_ns += 1
+                    ns_ok += a.status == "not_found"
+                row |= {"declined": good}
+            per_item[item["id"]] = row
+            progress(f"rag {n}/{len(items)} {item['id']} {a.status}")
+    scores: dict[str, Any] = {
+        "items": len(items),
+        "factual_accuracy": _rate(correct, n_ans),
+        "retrieval_hit_rate": _rate(hit, n_ans),
+        "grounding_correctness": _rate(grounded, n_ans),
+        "displayed_quote_verbatim": _rate(shown_ok, shown),
+        "model_quote_verbatim": _rate(raw_ok, raw),
+        "unanswerable_declined": _rate(un_ok, n_un),
+        "not_stated_says_not_found": _rate(ns_ok, n_ns),
+        "out_of_scope_declined": _rate(oos_ok, n_oos),
     }
-
-
-# ---------------------------------------------------------------------- run
+    return scores, per_item, {"model": MODEL, "rag": RAG_VERSION, "retrieval_k": "passages<=8"}
 
 
 def run_suite(
@@ -257,17 +214,14 @@ def run_suite(
     limit: int | None = None,
     results_dir: Path = RESULTS,
     progress: Callable[[str], None] = lambda _m: None,
-    explain: bool = True,
 ) -> dict[str, Any]:
     dataset = SUITE_DATASETS[suite]
     items = select(load(dataset), split)[:limit]
     started = datetime.now(UTC)
-    if suite == "extraction":
-        scores, per_item, versions = run_extraction(items, num_gpu, progress)
-    elif suite == "retrieval":
+    if suite == "retrieval":
         scores, per_item, versions = run_retrieval(engine, items, progress)
-    elif suite == "verdict":
-        scores, per_item, versions = run_verdict(engine, items, num_gpu, progress, explain)
+    elif suite == "rag":
+        scores, per_item, versions = run_rag(engine, items, num_gpu, progress)
     else:
         raise ValueError(f"unknown suite {suite!r}")
     provenance = Counter(

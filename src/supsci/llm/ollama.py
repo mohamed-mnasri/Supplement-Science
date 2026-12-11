@@ -40,6 +40,7 @@ def chat(
     temperature: float = 0.0,
     num_gpu: int | None = None,
     timeout: float = 300.0,
+    num_ctx: int = 4096,
 ) -> ChatResult:
     body: dict[str, Any] = {
         "model": model,
@@ -47,7 +48,7 @@ def chat(
         "stream": False,
         # A fixed seed with temperature 0 makes repeated runs match as far as the GPU allows.
         # num_predict caps a runaway answer (a quote repeated until the timeout).
-        "options": {"temperature": temperature, "num_ctx": 4096, "seed": 0, "num_predict": 768},
+        "options": {"temperature": temperature, "num_ctx": num_ctx, "seed": 0, "num_predict": 768},
     }
     if num_gpu is not None:
         body["options"]["num_gpu"] = num_gpu  # GPU layers; the rest run on the CPU

@@ -30,3 +30,17 @@ def test_tags_animal_trial_and_missing_abstract() -> None:
     )
     assert r.decision == "llm_check"
     assert {"animal", "trial", "no_abstract"} <= set(r.tags)
+
+
+def test_creatine_trial_measuring_ck_is_not_a_marker_article() -> None:
+    # M6: the ethyl ester and buffered head-to-head trials measure creatine kinase too; the old
+    # rule excluded them as "creatine only as a lab marker".
+    for title in (
+        "The effects of creatine ethyl ester supplementation combined with heavy resistance "
+        "training on body composition and serum creatinine",
+        "A buffered form of creatine does not promote greater changes in muscle creatine content",
+    ):
+        assert screen_rules(title, "Serum creatinine and CK were measured.", None).decision == (
+            "llm_check"
+        )
+    assert screen_rules("Serum creatinine in kidney disease", None, None).decision == "exclude"

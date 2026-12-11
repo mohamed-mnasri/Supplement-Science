@@ -1,8 +1,9 @@
 """Evaluation datasets: where they live, how they are hashed, which items a split holds.
 
-The frozen split is never used for tuning. Its hash (over the frozen items only, so dev items
-can still be added) is committed in eval/datasets/frozen_hashes.json; a unit test fails if a
-frozen item changes without a new dataset version.
+The frozen (held-out) split is never used for tuning. Its hash (over the held-out items only,
+so dev items can still be added) is committed in eval/datasets/frozen_hashes.json; a unit test
+fails if a held-out item changes without a new dataset version. Older datasets call the split
+"frozen", newer ones "heldout"; both mean the same.
 """
 
 import hashlib
@@ -14,10 +15,10 @@ DATASETS = Path("eval/datasets")
 FROZEN_HASHES = DATASETS / "frozen_hashes.json"
 
 SUITE_DATASETS = {
-    "extraction": "claims_creatine_v1.jsonl",
-    "verdict": "claims_creatine_v1.jsonl",
+    "rag": "rag_factual_v1.jsonl",
     "retrieval": "retrieval_creatine_v0.jsonl",
 }
+HELD_OUT = ("frozen", "heldout")
 
 
 def load(name: str, root: Path = DATASETS) -> list[dict[str, Any]]:
@@ -32,15 +33,17 @@ def file_hash(name: str, root: Path = DATASETS) -> str:
 def frozen_hash(items: list[dict[str, Any]]) -> str:
     """Hash of the frozen items only, independent of order and of dev items."""
     lines = sorted(
-        json.dumps(i, sort_keys=True, ensure_ascii=False) for i in items if i["split"] == "frozen"
+        json.dumps(i, sort_keys=True, ensure_ascii=False) for i in items if i["split"] in HELD_OUT
     )
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
 def select(items: list[dict[str, Any]], split: str) -> list[dict[str, Any]]:
-    """split = dev, frozen or all."""
+    """split = dev, heldout (or its older name frozen) or all."""
     if split == "all":
         return items
-    if split not in ("dev", "frozen"):
-        raise ValueError(f"unknown split {split!r}")
-    return [i for i in items if i["split"] == split]
+    if split == "dev":
+        return [i for i in items if i["split"] == "dev"]
+    if split in HELD_OUT:
+        return [i for i in items if i["split"] in HELD_OUT]
+    raise ValueError(f"unknown split {split!r}")

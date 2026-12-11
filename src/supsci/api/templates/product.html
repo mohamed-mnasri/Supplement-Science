@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+{% set l = p.label %}
+<h1>{{ l.full_name }}</h1>
+<p class="sub">{{ l.brand_name or '' }} · DSLD {{ l.dsld_id }} · label captured by NIH on {{ l.entry_date or 'unknown date' }}
+  · <a href="{{ p.source_url }}" target="_blank" rel="noopener">original label</a></p>
+<div class="grid">
+  <div class="card"><div class="small">Serving size</div>
+    <div class="stat">{% if l.serving_quantity %}{{ '%g' % l.serving_quantity }} {{ l.serving_unit_raw or '' }}{% else %}<span class="na">not stated</span>{% endif %}</div></div>
+  <div class="card"><div class="small">Servings per container</div>
+    <div class="stat">{% if l.servings_per_container %}{{ '%g' % l.servings_per_container }}{% else %}<span class="na">not stated</span>{% endif %}</div></div>
+  <div class="card"><div class="small">Max servings a day (label)</div>
+    <div class="stat">{% if l.max_daily_servings %}{{ '%g' % l.max_daily_servings }}{% else %}<span class="na">not stated</span>{% endif %}</div></div>
+  <div class="card"><div class="small">Form</div><div class="stat" style="font-size:1.1rem">{{ l.physical_state or 'not stated' }}</div></div>
+</div>
+<div class="card">
+  <h2>Ingredients (per serving, as declared)</h2>
+  <table><tr><th>Ingredient</th><th>Form</th><th>Amount</th><th>In mg</th><th>Blend</th></tr>
+  {% for i in p.ingredients %}
+    <tr>
+      <td>{% if i.nested_order is not none %}&nbsp;&nbsp;↳ {% endif %}{{ i.ingredient_name }}</td>
+      <td>{{ i.form or '' }}</td>
+      <td>{% if i.amount_raw is not none %}{{ '%g' % i.amount_raw }} {{ i.unit_raw or '' }}{% else %}<span class="na">not disclosed</span>{% endif %}</td>
+      <td>{% if i.amount_mg is not none %}{{ '%g' % i.amount_mg }}{% endif %}</td>
+      <td class="small">{{ i.blend_name or '' }}</td>
+    </tr>
+  {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h2>Manufacturer statements</h2>
+  <p class="small">Printed on the label by the manufacturer. Shown as written; not checked against research.</p>
+  {% for s in p.statements %}<div class="claim"><span class="pill">{{ s.statement_type }}</span> {{ s.statement_text }}</div>
+  {% else %}<p class="na">No statements recorded.</p>{% endfor %}
+</div>
+<div class="card">
+  <h2>Label history</h2>
+  {% if p.versions|length > 1 %}
+    <p class="small">NIH links {{ p.versions|length }} label versions to this product. Dates are when NIH captured each label, not when the manufacturer changed it. Differences below are detected automatically between consecutive versions with the same brand and name.</p>
+    <table><tr><th>Version</th><th>DSLD</th><th>Name</th><th>Captured</th></tr>
+    {% for v in p.versions %}<tr><td>{{ loop.index }}</td><td><a href="/products/{{ v.dsld_id }}">{{ v.dsld_id }}</a></td><td>{{ v.full_name }}</td><td>{{ v.entry_date or '' }}</td></tr>{% endfor %}
+    </table>
+    {% if p.changes %}
+    <h2 style="margin-top:16px">Detected differences</h2>
+    <table><tr><th>From → to</th><th>Change</th><th>Subject</th><th>Old</th><th>New</th></tr>
+    {% for c in p.changes %}<tr><td class="small">{{ c.from_dsld_id }} ({{ c.from_date or '?' }}) → {{ c.to_dsld_id }} ({{ c.to_date or '?' }})</td>
+      <td>{{ c.change_type|replace('_',' ') }}</td><td>{{ c.subject }}</td><td>{{ c.old_value or '' }}</td><td>{{ c.new_value or '' }}</td></tr>{% endfor %}
+    </table>
+    {% else %}<p class="small">No ingredient, amount or serving differences were detected between the linked versions.</p>{% endif %}
+  {% else %}
+    <p class="na">Only one label version is linked to this product, so no history is available.</p>
+  {% endif %}
+</div>
+{% endblock %}

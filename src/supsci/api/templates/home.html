@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Supplement research and product intelligence</h1>
+<p class="sub">Explore sports-supplement labels, compare formulations, track label changes, search
+open-access research with hybrid keyword + semantic search, and ask factual questions about
+selected papers with verified quotations.</p>
+<div class="grid">
+  <div class="card"><h2><a href="/products">Products</a></h2>
+    <p class="small">Labels, ingredients, amounts, serving sizes, manufacturer statements and label history.</p></div>
+  <div class="card"><h2><a href="/products">Compare products</a></h2>
+    <p class="small">Tick products in the list, then compare ingredients and amounts side by side.</p></div>
+  <div class="card"><h2><a href="/research">Research</a></h2>
+    <p class="small">Search papers by supplement or with a natural-language question.</p></div>
+  <div class="card"><h2><a href="/ask">Ask the papers</a></h2>
+    <p class="small">Pick papers and ask about participants, doses, duration, methods or conclusions.</p></div>
+</div>
+<div class="card">
+  <h2>Research library</h2>
+  <table><tr><th>Supplement</th><th>Screened papers</th></tr>
+  {% for c in coverage %}<tr><td><a href="/research?supplement={{ c.ingredient }}">{{ c.ingredient }}</a></td><td>{{ c.papers }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

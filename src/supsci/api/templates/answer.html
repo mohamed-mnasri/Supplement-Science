@@ -1,0 +1,10 @@
+<div class="card" style="margin-top:12px">
+  <div class="small">Q: {{ question }}</div>
+  {% if a.status == 'answered' %}
+    <p style="font-size:1.05rem">{{ a.answer }}</p>
+    <div class="small">Verified quotations</div>
+    {% for c in a.citations %}<blockquote>“{{ c.quote }}”<div class="small"><a href="/research/{{ c.pmcid }}">{{ c.pmcid }}</a> · {{ c.section }}</div></blockquote>{% endfor %}
+  {% else %}
+    <p>{{ a.answer }}</p>
+  {% endif %}
+</div>

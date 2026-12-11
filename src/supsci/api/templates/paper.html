@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ p.title|safe }}</h1>
+<p class="sub">{{ p.journal or '' }} · {{ p.pub_year or '' }} · <a href="{{ p.url }}" target="_blank" rel="noopener">PubMed Central {{ p.pmcid }}</a>
+  {% if p.doi_url %}· <a href="{{ p.doi_url }}" target="_blank" rel="noopener">DOI</a>{% endif %} · licence {{ p.license_code or 'not stated' }}</p>
+<p><span class="pill">{{ p.study_type_label }}</span>{% for s in p.supplements %}<span class="pill">{{ s }}</span>{% endfor %}
+  <span class="small">Authors: see the original article (not stored here).</span></p>
+<div class="card">
+  <h2>Ask about this paper</h2>
+  <form hx-post="/ask" hx-target="#answer" hx-indicator="#busy" class="bar">
+    <input type="hidden" name="ids" value="{{ p.pmcid }}">
+    <input type="search" name="question" required placeholder="e.g. How many participants were included?">
+    <button>Ask</button> <span id="busy" class="htmx-indicator">Reading the paper…</span>
+  </form>
+  <div id="answer"></div>
+</div>
+<div class="card"><h2>Abstract</h2><p>{{ p.abstract or 'No abstract.' }}</p></div>
+<div class="card"><h2>Full text ({{ p.sections|length }} passages)</h2>
+  {% for s in p.sections %}<details><summary>{{ s.section_path or s.kind }}</summary><p>{{ s.text }}</p></details>{% endfor %}
+</div>
+{% endblock %}

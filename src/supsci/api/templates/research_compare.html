@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Compare papers</h1>
+<p class="sub">Facts recorded for each paper, side by side. Values not recorded are shown as unavailable; ask the papers for details such as participants or dose. Studies are not ranked.</p>
+{% if papers|length < 2 %}<div class="card">Pick at least two papers on the <a href="/research">research page</a>.</div>{% else %}
+<div class="card" style="overflow-x:auto"><table>
+  <tr><th></th>{% for p in papers %}<th><a href="/research/{{ p.pmcid }}">{{ p.title|safe }}</a></th>{% endfor %}</tr>
+  <tr><td class="small">Year</td>{% for p in papers %}<td>{{ p.pub_year or '—' }}</td>{% endfor %}</tr>
+  <tr><td class="small">Journal</td>{% for p in papers %}<td>{{ p.journal or '—' }}</td>{% endfor %}</tr>
+  <tr><td class="small">Study type</td>{% for p in papers %}<td>{{ p.study_type_label }}</td>{% endfor %}</tr>
+  <tr><td class="small">Supplements</td>{% for p in papers %}<td>{{ (p.supplements or [])|join(', ') }}</td>{% endfor %}</tr>
+  <tr><td class="small">Tags</td>{% for p in papers %}<td>{% for t in p.tags or [] %}<span class="pill">{{ t }}</span>{% endfor %}</td>{% endfor %}</tr>
+  <tr><td class="small">Authors</td>{% for p in papers %}<td><span class="na">see original article</span></td>{% endfor %}</tr>
+  <tr><td class="small">Abstract</td>{% for p in papers %}<td class="small">{{ p.abstract or '—' }}</td>{% endfor %}</tr>
+  <tr><td class="small">Source</td>{% for p in papers %}<td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.pmcid }}</a></td>{% endfor %}</tr>
+</table></div>
+<p><a href="/ask?{% for p in papers %}ids={{ p.pmcid }}&{% endfor %}">Ask a question across these papers →</a></p>
+{% endif %}
+{% endblock %}

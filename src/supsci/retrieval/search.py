@@ -26,6 +26,7 @@ _FILTERS = """
           AND (NOT :human_only OR NOT (s.evidence_tags && ARRAY['animal', 'in_vitro']))
     )
     AND NOT coalesce(a.is_retracted, false)
+    AND (CAST(:pmcids AS text[]) IS NULL OR c.pmcid = ANY(CAST(:pmcids AS text[])))
 """
 
 _FROM = """
@@ -44,7 +45,7 @@ FULLTEXT = text(
     {_FROM}
     CROSS JOIN q
     WHERE c.tsv @@ q.query AND {_FILTERS}
-    ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.chunk_id
+    ORDER BY ts_rank_cd(c.tsv, q.query, 1) DESC, c.chunk_id
     LIMIT :n
     """
 )
@@ -87,12 +88,18 @@ class Hit:
     ranks: dict[str, int] = field(default_factory=lambda: dict[str, int]())
 
 
-def _params(human_only: bool, screener: str, ingredient: str | None = None) -> dict[str, object]:
+def _params(
+    human_only: bool,
+    screener: str,
+    ingredient: str | None = None,
+    pmcids: list[str] | None = None,
+) -> dict[str, object]:
     return {
         "cv": CHUNKER_VERSION,
         "screener": screener,
         "human_only": human_only,
         "ingredient": ingredient,
+        "pmcids": pmcids or None,
     }
 
 
@@ -103,8 +110,9 @@ def fulltext_ids(
     human_only: bool = False,
     screener: str = "screen-v2",
     ingredient: str | None = None,
+    pmcids: list[str] | None = None,
 ) -> list[int]:
-    params = {"q": query, "n": n, **_params(human_only, screener, ingredient)}
+    params = {"q": query, "n": n, **_params(human_only, screener, ingredient, pmcids)}
     return [r.chunk_id for r in conn.execute(FULLTEXT, params)]
 
 
@@ -115,9 +123,10 @@ def dense_ids(
     human_only: bool = False,
     screener: str = "screen-v2",
     ingredient: str | None = None,
+    pmcids: list[str] | None = None,
 ) -> list[int]:
     v = "[" + ",".join(f"{x:.7g}" for x in vector) + "]"
-    params = {"v": v, "n": n, **_params(human_only, screener, ingredient)}
+    params = {"v": v, "n": n, **_params(human_only, screener, ingredient, pmcids)}
     return [r.chunk_id for r in conn.execute(DENSE, params)]
 
 
@@ -131,15 +140,21 @@ def search(
     screener: str = "screen-v2",
     vector: list[float] | None = None,
     ingredient: str | None = None,
+    pmcids: list[str] | None = None,
 ) -> list[Hit]:
-    """Top-k chunks for a query. mode: "hybrid", "fulltext" or "dense" (the two baselines)."""
+    """Top-k chunks for a query. mode: "hybrid", "fulltext" or "dense" (the two baselines).
+    `pmcids` restricts the search to selected papers (the RAG assistant)."""
     lists: dict[str, list[int]] = {}
     if mode in ("hybrid", "fulltext"):
-        lists["fulltext"] = fulltext_ids(conn, query, CANDIDATES, human_only, screener, ingredient)
+        lists["fulltext"] = fulltext_ids(
+            conn, query, CANDIDATES, human_only, screener, ingredient, pmcids
+        )
     if mode in ("hybrid", "dense"):
         if vector is None:
             vector = embed(EMBED_MODEL, [query])[0]
-        lists["dense"] = dense_ids(conn, vector, CANDIDATES, human_only, screener, ingredient)
+        lists["dense"] = dense_ids(
+            conn, vector, CANDIDATES, human_only, screener, ingredient, pmcids
+        )
     if not lists:
         raise ValueError(f"unknown mode {mode!r}")
     fused = rrf(list(lists.values()))[:k]
