@@ -9,11 +9,16 @@ free and local; no API keys are needed.
 Copy-Item .env.example .env        # set POSTGRES_PASSWORD
 uv sync --group dbt
 docker compose up -d               # container supsci-postgres, volume supsci-pgdata, port 55432
-uv run alembic upgrade head
+uv run alembic upgrade head        # raw, app and eval tables
 uv run supsci doctor               # PostgreSQL and pgvector versions
+uv run supsci dbt build            # core tables (empty until data is loaded)
 ollama pull qwen3.5:4b
 ollama pull bge-m3
 ```
+
+Checked on 2026-12-11 against a new, empty database: migrations, `dbt build` (60 models and
+tests pass) and every page load, showing empty lists. The app needs `dbt build` to have run
+once, because its queries read the `core` tables.
 
 Undo: `docker compose down` stops the database and keeps the data; `docker compose down -v` also
 deletes the data volume.
@@ -47,16 +52,22 @@ uv run supsci serve                            # http://127.0.0.1:8000
 2. Tick two papers, **Compare selected**: metadata and abstracts side by side.
 3. **Ask about selected**: "What doses were used?" The answer arrives with quotes, each tagged
    with its paper and section.
-4. Ask "Does creatine work?": the assistant explains that it doesn't make efficacy judgements.
+4. Ask "Does creatine improve strength?": the assistant explains that it reports what papers
+   say and doesn't make efficacy judgements; "What did the authors report about strength?"
+   is answered.
 5. Ask "Who funded the study?": "This could not be established from the selected papers."
 6. **Products**: search "pre-workout", tick two labels, **Compare selected**: per-serving
    amounts, "not stated" where a label is silent.
 7. Open "Hooligan Extreme Pre-Workout" (DSLD 273133): label history shows beta-alanine going
    from 3200 mg to 1600 mg between two NIH captures.
 
-## 5. Evaluate
+## 5. Kubernetes (optional)
+
+See [deployment.md](deployment.md).
+
+## 6. Evaluate
 
 ```powershell
-uv run supsci evaluate --suite rag --split dev
+uv run supsci evaluate --suite rag --split all     # or dev, heldout, fresh
 uv run supsci evaluate --suite retrieval
 ```

@@ -46,3 +46,7 @@ docs/tooling.md
 
 # Local model answer cache (SUPSCI_LLM_CACHE)
 .cache/
+
+# Terraform variable files may hold secrets
+*.tfvars
+.terraform.lock.hcl.bak

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ p.title|safe }}</h1>
+<h1>{{ p.title }}</h1>
 <p class="sub">{{ p.journal or '' }} · {{ p.pub_year or '' }} · <a href="{{ p.url }}" target="_blank" rel="noopener">PubMed Central {{ p.pmcid }}</a>
   {% if p.doi_url %}· <a href="{{ p.doi_url }}" target="_blank" rel="noopener">DOI</a>{% endif %} · licence {{ p.license_code or 'not stated' }}</p>
-<p><span class="pill">{{ p.study_type_label }}</span>{% for s in p.supplements %}<span class="pill">{{ s }}</span>{% endfor %}
+<p><span class="pill" title="Assigned automatically by a small local model during screening; often wrong">{{ p.study_type_label }} (auto)</span>{% for s in p.supplements %}<span class="pill">{{ s }}</span>{% endfor %}
   <span class="small">Authors: see the original article (not stored here).</span></p>
 <div class="card">
   <h2>Ask about this paper</h2>

@@ -20,7 +20,7 @@
     <tr>
       <td>{% if i.nested_order is not none %}&nbsp;&nbsp;↳ {% endif %}{{ i.ingredient_name }}</td>
       <td>{{ i.form or '' }}</td>
-      <td>{% if i.amount_raw is not none %}{{ '%g' % i.amount_raw }} {{ i.unit_raw or '' }}{% else %}<span class="na">not disclosed</span>{% endif %}</td>
+      <td>{% if i.amount_raw is not none and i.amount_disclosed is not false %}{% if i.operator and i.operator != '=' %}{{ i.operator }} {% endif %}{{ '%g' % i.amount_raw }} {{ i.unit_raw or '' }}{% else %}<span class="na">not disclosed</span>{% endif %}</td>
       <td>{% if i.amount_mg is not none %}{{ '%g' % i.amount_mg }}{% endif %}</td>
       <td class="small">{{ i.blend_name or '' }}</td>
     </tr>

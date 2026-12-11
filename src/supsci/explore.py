@@ -8,6 +8,8 @@ label or the paper states them, and a value that is not stated is returned as No
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+from markupsafe import Markup
 from sqlalchemy import Connection, text
 
 from supsci.retrieval.search import search
@@ -24,7 +26,15 @@ SUPPLEMENTS = {
     "citrulline": ["citrulline"],
     "bcaa": ["leucine", "isoleucine", "valine"],
     "eaa": ["lysine", "threonine", "methionine", "phenylalanine"],
-    "protein": ["protein"],
+    "protein": [
+        "protein",
+        "whey protein",
+        "casein protein",
+        "soy protein",
+        "rice protein",
+        "pea protein",
+        "milk protein",
+    ],
     "pre-workout": ["caffeine", "beta-alanine", "citrulline"],
 }
 
@@ -62,7 +72,8 @@ LABEL = text(
 INGREDIENTS = text(
     """
     SELECT li.ingredient_name, li.ingredient, li.form, li.amount_raw, li.unit_raw, li.amount_mg,
-           li.unit_kind, li.in_blend, li.blend_name, li.amount_disclosed, li.nested_order
+           li.unit_kind, li.in_blend, li.blend_name, li.amount_disclosed, li.nested_order,
+           li.operator
     FROM core.label_ingredient li
     JOIN core.label_version lv ON lv.label_version_id = li.label_version_id AND lv.is_current
     WHERE li.dsld_id = :id
@@ -134,7 +145,19 @@ def product(conn: Connection, dsld_id: int) -> dict[str, Any] | None:
 
 
 def _ingredient_key(row: dict[str, Any]) -> str:
-    return (row["ingredient"] or row["ingredient_name"] or "").strip().lower()
+    """Formulation-aware: creatine monohydrate and creatine HCl are separate rows."""
+    name = (row["ingredient"] or row["ingredient_name"] or "").strip().lower()
+    form = (row["form"] or "").strip().lower()
+    return f"{name} ({form})" if form and form != name else name
+
+
+def _declared(row: dict[str, Any]) -> str | None:
+    """The amount as printed, with its operator ("< 1 g")."""
+    if row["amount_raw"] is None or row.get("amount_disclosed") is False:
+        return None
+    op = row.get("operator") or "="
+    text_ = f"{row['amount_raw']:g} {row['unit_raw'] or ''}".strip()
+    return text_ if op == "=" else f"{op} {text_}"
 
 
 def _per_day(amount_mg: float | None, max_daily: float | None) -> float | None:
@@ -145,14 +168,18 @@ def _per_day(amount_mg: float | None, max_daily: float | None) -> float | None:
 
 
 def compare_products(conn: Connection, dsld_ids: list[int]) -> dict[str, Any]:
-    """Side-by-side table: one row per ingredient, one column per product. Amounts are per
-    serving as declared; mg values only where dbt converted a mass unit; per-day values only
-    where the label states the maximum daily servings."""
+    """Side-by-side table: one row per ingredient and form, one column per product.
+
+    Each cell lists the label's own rows unchanged: nothing is summed, so two forms of an
+    ingredient never merge. Amounts are per serving as printed (operator kept). A maximum
+    per-day amount is shown only when the label states its maximum daily servings and the
+    amount is an exact, disclosed mass."""
     products = [p for p in (product(conn, i) for i in dsld_ids) if p is not None]
     keys: list[str] = []
-    cells: dict[str, dict[int, dict[str, Any]]] = {}
+    cells: dict[str, dict[int, list[dict[str, Any]]]] = {}
     for p in products:
         did = p["label"]["dsld_id"]
+        max_daily = p["label"]["max_daily_servings"]
         for r in p["ingredients"]:
             if r["nested_order"] is not None:
                 continue  # parts of a blend are shown under the blend on the product page
@@ -162,21 +189,18 @@ def compare_products(conn: Connection, dsld_ids: list[int]) -> dict[str, Any]:
             if k not in cells:
                 keys.append(k)
                 cells[k] = {}
-            prev = cells[k].get(did)
-            mg = r["amount_mg"]
-            if prev and prev["mg"] is not None and mg is not None:
-                mg = prev["mg"] + mg  # the same ingredient listed twice (two forms)
-            cells[k][did] = {
-                "name": r["ingredient_name"],
-                "form": r["form"],
-                "declared": None
-                if r["amount_raw"] is None
-                else f"{r['amount_raw']:g} {r['unit_raw'] or ''}".strip(),
-                "mg": mg,
-                "per_day_mg": _per_day(mg, p["label"]["max_daily_servings"]),
-                "in_blend": r["in_blend"],
-                "disclosed": r["amount_disclosed"],
-            }
+            exact = (r.get("operator") or "=") == "=" and r["amount_disclosed"] is not False
+            cells[k].setdefault(did, []).append(
+                {
+                    "name": r["ingredient_name"],
+                    "form": r["form"],
+                    "declared": _declared(r),
+                    "mg": r["amount_mg"],
+                    "max_per_day_mg": _per_day(r["amount_mg"], max_daily) if exact else None,
+                    "in_blend": r["in_blend"],
+                    "disclosed": r["amount_disclosed"],
+                }
+            )
     shared = [k for k in keys if len(cells[k]) == len(products)]
     order = shared + [k for k in keys if k not in shared]
     return {"products": products, "rows": [(k, cells[k]) for k in order], "shared": set(shared)}
@@ -199,8 +223,9 @@ PAPERS = text(
       AND (CAST(:year_from AS int) IS NULL OR a.pub_year >= :year_from)
       AND NOT coalesce(a.is_retracted, false)
     GROUP BY a.pmcid, a.title, a.pub_year, a.journal, a.doi, a.article_type, a.content_hash
+    HAVING CAST(:study_type AS text) IS NULL OR max(s.llm_study_type) = :study_type
     ORDER BY a.pub_year DESC NULLS LAST, a.pmcid
-    LIMIT :limit
+    LIMIT :limit OFFSET :offset
     """
 )
 
@@ -237,10 +262,28 @@ class PaperResult:
     excerpts: list[dict[str, Any]] = field(default_factory=lambda: list[dict[str, Any]]())
 
 
+def clean_title(title: str | None) -> str:
+    """Titles come from JATS and may hold markup (<i>, <sup>): keep the text only. The page
+    escapes it, so nothing from a paper is rendered as HTML."""
+    return Markup(title or "").striptags()
+
+
 def _with_type(p: dict[str, Any]) -> dict[str, Any]:
+    p["title"] = clean_title(p.get("title"))
     p["study_type_label"] = STUDY_TYPES.get(p.get("study_type") or "", "Not stated")
     p["url"] = PMC_URL.format(p["pmcid"])
     return p
+
+
+def _params(**kw: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "ing": None, "pmcids": None, "year_from": None, "study_type": None,
+        "limit": 400, "offset": 0,
+    }  # fmt: skip
+    return base | kw
+
+
+PAGE_SIZE = 25
 
 
 def search_papers(
@@ -249,48 +292,53 @@ def search_papers(
     supplement: str = "",
     study_type: str = "",
     year_from: int | None = None,
-    limit: int = 25,
-) -> list[PaperResult]:
-    """Natural-language search uses the hybrid index (keyword + BGE-M3, fused with RRF) and
-    groups passages by paper; without a query, papers are listed newest first."""
+    page: int = 1,
+    limit: int = PAGE_SIZE,
+) -> tuple[list[PaperResult], str]:
+    """Returns (papers, notice). Without a query: papers newest first, filtered in SQL and
+    paginated. With a query: hybrid search (keyword + BGE-M3, RRF) over passages, grouped by
+    paper, then the same filters; if the embedding model is unreachable, keyword search only.
+    Filters run in SQL before the page limit."""
     ing = supplement or None
+    st = study_type or None
+    offset = max(0, page - 1) * limit
+    notice = ""
     if not q.strip():
         rows = conn.execute(
             PAPERS,
-            {"ing": ing, "pmcids": None, "year_from": year_from, "limit": 400},
+            _params(ing=ing, year_from=year_from, study_type=st, limit=limit, offset=offset),
         ).mappings()
-        out = [PaperResult(_with_type(dict(r))) for r in rows]
-    else:
-        hits = search(conn, q.strip(), k=60, ingredient=ing)
-        order = list(dict.fromkeys(h.pmcid for h in hits))
-        meta = {
-            r["pmcid"]: dict(r)
-            for r in conn.execute(
-                PAPERS, {"ing": None, "pmcids": order, "year_from": year_from, "limit": 400}
-            ).mappings()
-        }
-        out = []
-        for pmcid in order:
-            if pmcid not in meta:
-                continue
-            excerpts = [
-                {"section": h.section_path, "text": h.text} for h in hits if h.pmcid == pmcid
-            ][:2]
-            out.append(PaperResult(_with_type(meta[pmcid]), excerpts))
-    if study_type:
-        out = [r for r in out if r.paper.get("study_type") == study_type]
-    return out[:limit]
+        return [PaperResult(_with_type(dict(r))) for r in rows], notice
+    # Ask for more passages when filters will drop some, so a page still fills up.
+    k = 200 if (st or year_from) else 80
+    try:
+        hits = search(conn, q.strip(), k=k, ingredient=ing)
+    except httpx.HTTPError:
+        hits = search(conn, q.strip(), k=k, ingredient=ing, mode="fulltext")
+        notice = "Semantic search is unavailable (Ollama not reachable): keyword results only."
+    order = list(dict.fromkeys(h.pmcid for h in hits))
+    meta = {
+        r["pmcid"]: dict(r)
+        for r in conn.execute(
+            PAPERS, _params(pmcids=order, year_from=year_from, study_type=st)
+        ).mappings()
+    }
+    out: list[PaperResult] = []
+    for pmcid in order:
+        if pmcid not in meta:
+            continue
+        excerpts = [{"section": h.section_path, "text": h.text} for h in hits if h.pmcid == pmcid][
+            :2
+        ]
+        out.append(PaperResult(_with_type(meta[pmcid]), excerpts))
+    return out[offset : offset + limit], notice
 
 
 def paper(conn: Connection, pmcid: str) -> dict[str, Any] | None:
     row = conn.execute(PAPER, {"pmcid": pmcid}).mappings().first()
     if row is None:
         return None
-    meta = (
-        conn.execute(PAPERS, {"ing": None, "pmcids": [pmcid], "year_from": None, "limit": 1})
-        .mappings()
-        .first()
-    )
+    meta = conn.execute(PAPERS, _params(pmcids=[pmcid], limit=1)).mappings().first()
     p = dict(row) | (
         {"supplements": meta["supplements"], "tags": meta["tags"], "study_type": meta["study_type"]}
         if meta

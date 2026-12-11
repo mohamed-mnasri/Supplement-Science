@@ -1,6 +1,6 @@
 # Evaluation
 
-Two suites, run with `uv run supsci evaluate --suite <rag|retrieval> --split <dev|heldout>`.
+Two suites, run with `uv run supsci evaluate --suite <rag|retrieval> --split <dev|heldout|fresh|all>`.
 Each run writes `eval/results/<suite>/<date>-<commit>-<split>.json` and `latest-<split>.json`
 (scores with counts and 95% Wilson intervals, dataset hash, commit, model) and a row per item in
 `eval.run` / `eval.item_result`. The earlier verdict benchmark is archived in
@@ -9,71 +9,69 @@ Each run writes `eval/results/<suite>/<date>-<commit>-<split>.json` and `latest-
 
 ## RAG suite: factual questions about papers
 
-**Dataset** `eval/datasets/rag_factual_v1.jsonl`, built by
-`eval/datasets/build_rag_factual_v1.py`. 39 questions over 11 papers covering all eight
-supplements:
+**Dataset** `eval/datasets/rag_factual_v2.jsonl`, built by `eval/datasets/build_rag_factual_v2.py`:
+the 39 v1 questions over 11 papers (unchanged, hash still frozen) plus 12 fresh questions over 6
+papers not used before, written after all fixes and run once.
 
-- 31 answerable questions (participants, doses, duration, methods, outcomes, one bibliographic
-  question). Each has the expected answer, the supporting passage copied verbatim from the paper,
-  and its location (section). The build script checks every passage word for word against the
-  stored text and fails if one is missing.
-- 5 questions whose answer is not in the stored text (income, price, funding; checked by keyword
-  search over all passages of those papers).
-- 3 out-of-scope questions (efficacy, advice, which study is right).
+| Split | Items | Answerable | Not stated | Out of scope | Use |
+| --- | --- | --- | --- | --- | --- |
+| dev | 18 | 15 | 2 | 1 | building the prompt and checks |
+| held-out | 21 | 16 | 3 | 2 | run once per version, not tuned on |
+| fresh | 12 | 10 (2 multi-paper) | 1 | 1 | new papers, run once after the fixes |
 
-Questions and answers were drafted by Claude from the papers' text and each supporting passage
-was verified automatically against the source; they have not been independently reviewed by a
-second person. **Splits:** 18 dev items (used while building the prompt and checks) and 21
-held-out items (hash committed in `frozen_hashes.json`; run once, after the prompt was fixed).
+- Each answerable item has the expected answer and the supporting passage(s) copied verbatim from
+  the stored text; the build script fails if a passage is not found word for word.
+- **Labels are AI-drafted.** Claude wrote the questions and answers from the papers; passages are
+  machine-verified, not reviewed by a second person. Result files therefore carry
+  `provisional: true`.
+- **Dev and held-out share papers** (the same 11). Held-out questions are new, but the papers
+  were seen during development; the fresh split is the only one on unseen papers.
 
 **Metrics** (answerable questions unless stated):
 
 | Metric | Definition |
 | --- | --- |
-| Factual accuracy | Status `answered` and the answer matches the expected answer: every number in it appears in the answer (number words count) and at least 60% of its other content words do (4-letter stems). Every item was also read by hand. |
-| Retrieval hit rate | The supporting passage is among the passages given to the model (k ≤ 8 passages + bibliographic record). |
-| Grounding correctness | A displayed (verified) quote comes from a passage that contains the supporting passage. |
-| Displayed quote verbatim | Displayed quotes re-checked independently against their source passage. |
+| Factual accuracy (automatic) | Status `answered`; every expected quantity appears with the same unit and in the same order; for two-group items, each value follows its group's name; no negation the expected answer lacks; at least 60% of other content words (4-letter stems). |
+| Factual accuracy (manual) | Each answer read against its passage by hand (below). |
+| Retrieval hit rate | Every supporting passage is among the passages given to the model. |
+| Cites labelled passage | Every supporting passage lies inside a source the answer cites. This is passage overlap, not a semantic check; renamed from "grounding correctness". |
+| Extractive fallback | Answers shown as verified quotes because the paraphrase had an unsupported number, unit, word or negation. |
+| Displayed quote verbatim | Displayed quotes re-checked independently against their sources. |
 | Model quote verbatim | All quotes the model wrote, before filtering. |
-| Unanswerable declined | Not-stated and out-of-scope items not answered (also reported separately). |
 
-**Results**
+**Results after the review fixes** (rag-v2, commit fbbe71f, one consolidated run of all 51
+items, Qwen 3.5 4B locally, temperature 0, seed 0):
 
-| Metric | Dev | Held-out |
-| --- | --- | --- |
-| Factual accuracy | 15/15 | 14/16 (88%) |
-| Retrieval hit rate | 15/15 | 14/16 |
-| Grounding correctness | 15/15 | 12/16 |
-| Displayed quotes verbatim | 29/29 | 28/28 |
-| Model quotes verbatim | 29/29 | 28/29 |
-| Not stated → "could not be established" | 2/2 | 3/3 |
-| Out of scope declined | 1/1 | 2/2 |
+| Metric | Dev | Held-out | Fresh | All |
+| --- | --- | --- | --- | --- |
+| Factual accuracy, manual | 15/15 | 14/16 | 8/10 | 37/41 (90%) |
+| Factual accuracy, automatic | | | | 33/41 (80%) |
+| Retrieval hit rate | | | | 37/41 |
+| Cites labelled passage | | | | 35/41 |
+| Extractive fallback | | | | 18/41 (44%) |
+| Displayed quotes verbatim | | | | 64/64 |
+| Model quotes verbatim | | | | 64/65 |
+| Not stated → "could not be established" | 2/2 | 3/3 | 1/1 | 6/6 |
+| Out of scope declined | 1/1 | 2/2 | 1/1 | 4/4 |
 
-All results are from Qwen 3.5 4B locally (temperature 0, seed 0). With 15–16 answerable items per
-split, one item is about six percentage points: treat the rates as indications.
+**Manual review.** Wrong or incomplete: f05 (six sprints on the non-motorised treadmill are
+quoted, the 10 s duration is not; the passage stating it was not retrieved), f26 (participant's
+age: "could not be established" although the passage was retrieved), n09 and n10 (both
+multi-paper questions: "could not be established"; the labelled passages were not among the
+balanced sources). The automatic scorer marked five correct answers wrong: f09 and f30 (the
+extractive quotes contain an unrelated "not"), f15 (the expected answer also lists 13 sessions;
+"30 days" answers the question), f16 ("eleven completed" vs the label "11 of 12") and f31 (the
+answer puts the value before "control group", the scorer looks after it). It marked f05 correct.
 
-**What changed during development (dev only).** The first dev run scored 12/15. Three changes
-followed: numbers in an answer may come from the cited passage, not only from the quote (a
-correct answer "24 volunteers in two groups of 12" was withheld because the quote contained only
-24); the scoring rule matches word stems ("12-week" vs "weeks"); and one over-specified expected
-answer was corrected ("Six healthy young men" → "Six" for "How many participants took part?").
+**Original held-out run (PR 25, rag-v1, before these fixes).** Accuracy 14/16 (wrong: f05,
+f19), retrieval 14/16, labelled passage cited 12/16 (misses f05, f07, f19, f23; the earlier
+text named f09 and f31 by mistake), displayed quotes 57/57. That version could show a
+paraphrase with numbers not in its quotes; the 18 extractive answers above are where rag-v2
+refused to.
 
-**Held-out failures, read by hand.**
-
-- f05 (sprint test): the answer ("six sprints on a non-motorised treadmill") left out the 10 s
-  duration; the abstract passage that states it was not retrieved. Scored wrong.
-- f19 (journal): the model quoted "Journal: Pharmaceutics", two words, below the three-word
-  minimum, so the correct answer was withheld. After the held-out run, quotes from the
-  bibliographic record were allowed at two words; the same question now answers correctly. The
-  held-out figures above are from before that fix.
-- f07: correct answer, but the quote came from another passage that states the same doses, so
-  grounding (as defined) fails although the answer is supported.
-- f09, f31 grounding misses are of the same kind; the answers are correct.
-- u04 was declined because the model's JSON did not validate; the outcome is right, for the
-  wrong reason.
-
-Targets were about 90% for accuracy and 100% for displayed quotes. Displayed quotes met 100%
-(57/57); held-out accuracy was 88% (14/16), and 15/16 with the bibliographic-quote fix.
+**Remaining limitations.** A paraphrase built only from words in the quotes can still recombine
+them wrongly; a real quote can be beside the point; the extractive fallback is often long;
+multi-paper questions are weak (0/2); 41 answerable items give intervals about ±10 points.
 
 ## Retrieval suite
 

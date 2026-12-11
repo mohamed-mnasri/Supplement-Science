@@ -31,7 +31,7 @@ def test_frozen_split_unchanged(name: str) -> None:
 def test_rag_items_are_well_formed() -> None:
     items = load(SUITE_DATASETS["rag"])
     assert len({i["id"] for i in items}) == len(items)
-    assert all(i["split"] in ("dev", "heldout") for i in items)
+    assert all(i["split"] in ("dev", "heldout", "fresh") for i in items)
     for i in items:
         assert i["pmcids"] and i["question"].strip()
         if i["answerable"]:
