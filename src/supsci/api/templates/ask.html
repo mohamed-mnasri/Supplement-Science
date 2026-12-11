@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ask the papers</h1>
+<p class="sub">Factual questions about the selected papers: participants, doses, duration, methods, outcomes, limitations or the authors' conclusions. Every answer comes with quotations checked word for word against the paper.</p>
+{% if not papers %}<div class="card">Select up to four papers on the <a href="/research">research page</a> first.</div>{% else %}
+<div class="card"><h2>Selected papers</h2><ul>{% for p in papers %}<li><a href="/research/{{ p.pmcid }}">{{ p.title|safe }}</a> <span class="small">({{ p.pub_year }}, {{ p.pmcid }})</span></li>{% endfor %}</ul>
+  <form hx-post="/ask" hx-target="#answer" hx-indicator="#busy">
+    <input type="hidden" name="ids" value="{{ papers|map(attribute='pmcid')|join(',') }}">
+    <textarea name="question" required placeholder="e.g. What dose was used and for how long?"></textarea>
+    <p><button>Ask</button> <span id="busy" class="htmx-indicator">Reading the papers… (about 30 seconds on this laptop)</span></p>
+  </form>
+  <div id="answer"></div></div>
+{% endif %}
+{% endblock %}

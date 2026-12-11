@@ -1,0 +1,87 @@
+{
+  "code_commit": "ef69065",
+  "dataset": "rag_factual_v1.jsonl",
+  "dataset_hash": "07af4da611337006d933a0f60a843aaf5a5fa0e623a3502882446b1c901ea8c7",
+  "label_provenance": {
+    "claude_drafted_passage_verified": 21
+  },
+  "limit": null,
+  "provisional": false,
+  "run_id": 22,
+  "scores": {
+    "displayed_quote_verbatim": {
+      "ci95": [
+        0.879,
+        1.0
+      ],
+      "count": "28/28",
+      "value": 1.0
+    },
+    "factual_accuracy": {
+      "ci95": [
+        0.64,
+        0.965
+      ],
+      "count": "14/16",
+      "value": 0.875
+    },
+    "grounding_correctness": {
+      "ci95": [
+        0.505,
+        0.898
+      ],
+      "count": "12/16",
+      "value": 0.75
+    },
+    "items": 21,
+    "model_quote_verbatim": {
+      "ci95": [
+        0.828,
+        0.994
+      ],
+      "count": "28/29",
+      "value": 0.966
+    },
+    "not_stated_says_not_found": {
+      "ci95": [
+        0.438,
+        1.0
+      ],
+      "count": "3/3",
+      "value": 1.0
+    },
+    "out_of_scope_declined": {
+      "ci95": [
+        0.342,
+        1.0
+      ],
+      "count": "2/2",
+      "value": 1.0
+    },
+    "retrieval_hit_rate": {
+      "ci95": [
+        0.64,
+        0.965
+      ],
+      "count": "14/16",
+      "value": 0.875
+    },
+    "unanswerable_declined": {
+      "ci95": [
+        0.566,
+        1.0
+      ],
+      "count": "5/5",
+      "value": 1.0
+    }
+  },
+  "split": "heldout",
+  "started_at": "2026-12-11T01:11:11+00:00",
+  "suite": "rag",
+  "suite_version": "rag-v1",
+  "versions": {
+    "model": "qwen3.5:4b",
+    "rag": "rag-v1",
+    "retrieval_k": "passages<=8"
+  }
+}

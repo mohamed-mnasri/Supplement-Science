@@ -1,21 +1,18 @@
 # Evaluation data
 
-How the datasets are built and labelled, and how each metric is computed: `docs/evaluation.md`.
+Datasets, metrics and results: `docs/evaluation.md`.
 
 | Path | What |
 | --- | --- |
-| `datasets/claims_creatine_v1.jsonl` | 78 creatine claims with expected verdicts (dev and frozen splits); 30 also have reviewed structured fields |
-| `datasets/build_claims_creatine_v1.py` | Builds the claims file and its seeded frozen split |
+| `datasets/rag_factual_v1.jsonl` | 39 factual questions about 11 papers (dev and held-out) |
+| `datasets/build_rag_factual_v1.py` | Builds it and checks every supporting passage against the stored text |
 | `datasets/retrieval_creatine_v0.jsonl` | 12 creatine questions with judged articles |
-| `datasets/frozen_hashes.json` | Hash of each dataset's frozen items; a unit test fails if they change |
-| `results/<suite>/latest-<split>.json` | Latest scores per suite, with dataset hash, commit and model versions |
-
-Run a suite:
+| `datasets/frozen_hashes.json` | Hash of each dataset's held-out items; a unit test fails if they change |
+| `results/<suite>/latest-<split>.json` | Latest scores per suite |
+| `archive/verdict-engine/` | The removed verdict engine's datasets, benchmarks and results (superseded) |
 
 ```powershell
+uv run supsci evaluate --suite rag --split dev
+uv run supsci evaluate --suite rag --split heldout
 uv run supsci evaluate --suite retrieval
-uv run supsci evaluate --suite extraction
-uv run supsci evaluate --suite verdict --split frozen
 ```
-
-Every run is also stored in the database (`eval.run`, `eval.item_result`).

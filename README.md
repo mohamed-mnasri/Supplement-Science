@@ -1,27 +1,78 @@
 # Supplement Science
 
-*What supplements promise, what science supports.* A multilingual sports nutrition evidence platform: it compares supplement marketing claims and label formulations with open-access research and explains traceable verdicts. It summarises evidence; it is not medical advice.
+An AI-powered supplement research and intelligence platform. It brings together supplement
+label data and open-access scientific literature through hybrid retrieval (keyword + semantic
+search), structured product comparison and source-grounded research assistance.
 
-Status: in development (creatine data pipeline built: labels, products, research articles, chunks and embeddings). Design: [docs/architecture.md](docs/architecture.md), decisions: [docs/decisions/](docs/decisions/index.md), evaluation: [docs/evaluation.md](docs/evaluation.md).
+It runs entirely on a laptop: PostgreSQL with pgvector in Docker, a local LLM (Qwen 3.5 4B) and
+embedding model (BGE-M3) served by Ollama, dbt for the label data models and a FastAPI web app.
+
+## What it does
+
+| Feature | What you get |
+| --- | --- |
+| **Product explorer** | 2,534 label versions of 1,434 sports-supplement products from the NIH Dietary Supplement Label Database: ingredients, amounts and forms, serving size, servings per container, maximum daily servings, physical form, the manufacturer's own statements (shown as printed) and a link to the original label. Missing values are shown as "not stated". |
+| **Product comparison** | Two to four products side by side, one row per ingredient. Amounts are per serving as declared; per-day amounts appear only when the label states the maximum servings a day. Nothing is scored or recommended. |
+| **Label history** | For the 435 products that NIH links to more than one label version: the versions in order and the detected differences between consecutive versions (ingredients added or removed, amount and serving changes, 1,124 detected changes in all). |
+| **Research explorer** | 1,031 open-access papers screened as relevant to eight supplements (creatine, protein, caffeine, BCAAs, beta-alanine, pre-workout blends, citrulline, EAAs). Browse by supplement, filter by study type and year, or search in natural language with hybrid search (Postgres full text + BGE-M3 vectors in pgvector, fused with reciprocal rank fusion). Each result shows the title, journal, year, study type, matching excerpts and a link to PubMed Central. |
+| **Ask the papers** | Select up to four papers and ask a factual question (participants, doses, duration, methods, outcomes, the authors' conclusions). Retrieval is restricted to the selected papers; one model call writes a short answer with exact quotes; code checks every quote word for word against the paper and every number in the answer against the cited passages before anything is shown. If it can't be established from the papers, it says so. |
+| **Research comparison** | Two to four papers side by side: year, journal, study type, supplements, abstract and source links, with "unavailable" where a value isn't recorded. |
+
+## What it deliberately does not do
+
+It does not judge whether a supplement works, rate the quality of studies or products, rank
+products, resolve disagreements between studies, check manufacturer claims, give medical or
+dosing advice, or infer a daily dose the label does not state. An earlier version tried to
+produce verdicts on marketing claims; it was removed because a small local model could not make
+those judgements reliably enough to show to people (see
+[ADR-026](docs/decisions/ADR-026-research-platform.md)).
+
+## Measured results
+
+Paper assistant, 39 hand-written factual questions over 11 papers and eight supplements
+([docs/evaluation.md](docs/evaluation.md)):
+
+| Metric | Dev (used while building) | Held-out (run once) |
+| --- | --- | --- |
+| Factual accuracy (answerable questions) | 15/15 | 14/16 |
+| Retrieval hit rate (supporting passage among the passages given to the model) | 15/15 | 14/16 |
+| Grounding (a verified quote comes from the supporting passage) | 15/15 | 12/16 |
+| Displayed quotes that are verbatim in the paper | 29/29 | 28/28 |
+| Unanswerable or out-of-scope questions declined | 3/3 | 5/5 |
+
+The sets are small, so these are indications, not precise rates.
 
 ## Quick start (Windows PowerShell)
 
-Needs Docker Desktop running and [uv](https://docs.astral.sh/uv/).
+Needs Docker Desktop, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com).
+Full setup, including loading the data: [docs/setup.md](docs/setup.md).
 
 ```powershell
 Copy-Item .env.example .env        # then set your own POSTGRES_PASSWORD in .env
-uv sync --group dbt                # install Python 3.13 libraries into .venv
-docker compose up -d               # start the supsci-postgres container (port 55432)
-uv run alembic upgrade head        # enable pgvector, create schemas
-uv run supsci doctor               # check the database and pgvector
-uv run pytest                      # all tests (unit + integration)
-uv run supsci dbt debug          # dbt connection check (reads .env)
+uv sync --group dbt
+docker compose up -d               # supsci-postgres on port 55432
+uv run alembic upgrade head
+ollama pull qwen3.5:4b; ollama pull bge-m3
+uv run supsci serve                # http://127.0.0.1:8000
 ```
 
-Stop the database with `docker compose down` (data is kept in the `supsci-pgdata` volume); `docker compose down -v` also deletes the data.
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md): components, data flow, citation verification
+- [docs/setup.md](docs/setup.md): install, load data, run, demo script
+- [docs/api.md](docs/api.md): web pages and JSON endpoints
+- [docs/evaluation.md](docs/evaluation.md): datasets, metrics and results
+- [docs/deployment.md](docs/deployment.md): what runs where, and what is not implemented
+- [docs/scope.md](docs/scope.md): scope and limitations
+- [docs/decisions/](docs/decisions/index.md): architecture decision records
 
 ## Checks
 
 ```powershell
 uv run ruff check .; uv run ruff format --check .; uv run pyright; uv run pytest
 ```
+
+## Data and licences
+
+Label data: NIH Office of Dietary Supplements, Dietary Supplement Label Database (public
+domain). Research: PubMed Central open-access subset, CC BY and CC0 articles only for full text.

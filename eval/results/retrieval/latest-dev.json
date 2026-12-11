@@ -1,5 +1,5 @@
 {
-  "code_commit": "e94e19c",
+  "code_commit": "ef69065",
   "dataset": "retrieval_creatine_v0.jsonl",
   "dataset_hash": "7beac5b6ae54855e637b43fd74224ffd85a4abe94e40dd9b366b58188fc25fd5",
   "label_provenance": {
@@ -7,36 +7,36 @@
   },
   "limit": null,
   "provisional": true,
-  "run_id": 2,
+  "run_id": 23,
   "scores": {
     "dense": {
       "ndcg_at_10": 0.833,
       "precision_at_10": 0.6,
       "recall_at_10": 0.634,
       "recall_at_5": 0.491,
-      "unjudged_articles": 0
+      "unjudged_articles": 4
     },
     "fulltext": {
-      "ndcg_at_10": 0.281,
+      "ndcg_at_10": 0.298,
       "precision_at_10": 0.233,
-      "recall_at_10": 0.262,
-      "recall_at_5": 0.176,
-      "unjudged_articles": 0
+      "recall_at_10": 0.273,
+      "recall_at_5": 0.159,
+      "unjudged_articles": 16
     },
     "grain": "article",
     "hybrid": {
-      "ndcg_at_10": 0.798,
-      "precision_at_10": 0.558,
-      "recall_at_10": 0.675,
-      "recall_at_5": 0.473,
-      "unjudged_articles": 0
+      "ndcg_at_10": 0.776,
+      "precision_at_10": 0.542,
+      "recall_at_10": 0.668,
+      "recall_at_5": 0.432,
+      "unjudged_articles": 5
     },
     "queries": 12
   },
   "split": "dev",
-  "started_at": "2026-12-09T11:44:39+00:00",
+  "started_at": "2026-12-11T01:21:13+00:00",
   "suite": "retrieval",
-  "suite_version": "m4-v1",
+  "suite_version": "rag-v1",
   "versions": {
     "embedding": "bge-m3"
   }

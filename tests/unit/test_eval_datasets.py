@@ -19,15 +19,6 @@ from supsci.evaluation.datasets import (
     select,
 )
 
-VERDICTS = {
-    "Supported",
-    "Conditional support",
-    "Mixed",
-    "Contradicted",
-    "Insufficient evidence",
-    "Unable to assess",
-}
-
 
 @pytest.mark.parametrize("name", sorted(set(SUITE_DATASETS.values())))
 def test_frozen_split_unchanged(name: str) -> None:
@@ -37,13 +28,18 @@ def test_frozen_split_unchanged(name: str) -> None:
     )
 
 
-def test_claims_are_well_formed() -> None:
-    items = load(SUITE_DATASETS["verdict"])
+def test_rag_items_are_well_formed() -> None:
+    items = load(SUITE_DATASETS["rag"])
     assert len({i["id"] for i in items}) == len(items)
-    assert all(i["expected_verdict"] in VERDICTS for i in items)
-    assert all(i["split"] in ("dev", "frozen") for i in items)
-    # M1 benchmark items were used for prompt tuning: never in the frozen split.
-    assert not [i for i in select(items, "frozen") if i["id"].startswith("m1-")]
+    assert all(i["split"] in ("dev", "heldout") for i in items)
+    for i in items:
+        assert i["pmcids"] and i["question"].strip()
+        if i["answerable"]:
+            # Answerable items carry the answer, the verbatim passage and where it is.
+            assert i["expected_answer"] and i["supporting_passage"] and i["location"]
+        else:
+            assert i["kind"] in ("not_stated", "out_of_scope")
+    assert select(items, "dev") and select(items, "heldout")
 
 
 def test_committed_results_match_dataset() -> None:

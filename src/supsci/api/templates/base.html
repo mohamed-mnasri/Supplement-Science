@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Supplement Science{% endblock %}</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    :root { --ink: #1d232a; --soft: #5b6672; --line: #d9dee3; --bg: #f7f8fa; --accent: #1f5f8b;
+            --ok: #1f7a4d; --warn: #9a6400; }
+    * { box-sizing: border-box; }
+    body { font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    header .in { max-width: 1100px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 22px;
+                 align-items: center; flex-wrap: wrap; }
+    header a { color: var(--ink); text-decoration: none; }
+    header .brand { font-weight: 700; font-size: 1.1rem; margin-right: 12px; }
+    header nav a { color: var(--soft); margin-right: 16px; }
+    header nav a.on { color: var(--ink); font-weight: 600; }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; }
+    h1 { font-size: 1.5rem; margin: 0 0 6px; } h2 { font-size: 1.15rem; margin: 0 0 10px; }
+    .sub { color: var(--soft); margin: 0 0 20px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px;
+            margin-bottom: 16px; }
+    input[type=text], input[type=search], select, textarea { font: inherit; padding: 8px 10px;
+            border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    textarea { width: 100%; min-height: 60px; }
+    form.bar, .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    form.bar input[type=search] { flex: 1; min-width: 240px; }
+    button { font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: 8px;
+             background: var(--ink); color: #fff; cursor: pointer; }
+    button.alt { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: .85rem; color: var(--soft); font-weight: 600; }
+    a { color: var(--accent); }
+    .small { font-size: .85rem; color: var(--soft); }
+    .pill { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 999px;
+            background: #eef1f4; color: var(--soft); margin: 0 4px 4px 0; }
+    .na { color: #9aa3ac; font-style: italic; }
+    .claim { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 6px 0; background: #fffaf0; }
+    blockquote { margin: 6px 0; padding: 6px 12px; border-left: 3px solid var(--ok); background: #f3faf6; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .stat { font-size: 1.5rem; font-weight: 700; }
+    details summary { cursor: pointer; color: var(--accent); }
+    .htmx-indicator { display: none; color: var(--soft); }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+    .notice { font-size: .85rem; color: var(--soft); border-top: 1px solid var(--line);
+              margin-top: 28px; padding-top: 12px; }
+  </style>
+</head>
+<body>
+<header><div class="in">
+  <a class="brand" href="/">Supplement Science</a>
+  <nav>
+    {% set here = request.url.path %}
+    <a href="/products" class="{{ 'on' if here.startswith('/products') }}">Products</a>
+    <a href="/research" class="{{ 'on' if here.startswith('/research') }}">Research</a>
+    <a href="/ask" class="{{ 'on' if here.startswith('/ask') }}">Ask the papers</a>
+  </nav>
+</div></header>
+<main>
+{% block content %}{% endblock %}
+<p class="notice">Supplement Science shows what labels declare and what open-access papers report.
+It does not judge whether a supplement works, rank products or give medical advice.
+Label data: NIH Dietary Supplement Label Database. Research: PubMed Central open access (CC BY / CC0).</p>
+</main>
+</body>
+</html>

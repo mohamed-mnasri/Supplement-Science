@@ -1,9 +1,8 @@
-"""The `supsci` command. Later milestones add jobs (ingest, enrich, evaluate) here."""
+"""The `supsci` command: data jobs (ingest, screen, enrich), search, ask, evaluate, serve."""
 
 import json
 import os
 import subprocess
-from pathlib import Path
 
 import typer
 from sqlalchemy import create_engine, text
@@ -35,25 +34,6 @@ def dbt(ctx: typer.Context) -> None:
     }
     cmd = ["dbt", *ctx.args, "--project-dir", "dbt", "--profiles-dir", "dbt"]
     raise typer.Exit(code=subprocess.run(cmd, env=env, check=False).returncode)
-
-
-@app.command()
-def bench(
-    models: list[str] = typer.Option(  # noqa: B008
-        ["qwen3.5:4b", "phi4-mini", "qwen3.5:2b"], "--model", "-m", help="Ollama model tags."
-    ),
-    claims: Path = typer.Option(Path("eval/bench/m1_claims.jsonl")),  # noqa: B008
-    out: Path = typer.Option(Path("eval/results/m1")),  # noqa: B008
-    num_gpu: int | None = typer.Option(None, help="Limit GPU layers (rest on CPU)."),
-    explain: bool = typer.Option(True, help="Also generate sample explanations."),
-    prompt: str = typer.Option("extract-claim-v4", help="Prompt version."),
-    postprocess: bool = typer.Option(True, help="Apply the code clean-up to answers."),
-) -> None:
-    """M1 model benchmark: extraction quality, speed, GPU temperature, sample explanations."""
-    from supsci.llm.bench import run_benchmark
-
-    for s in run_benchmark(models, claims, out, num_gpu, explain, prompt, postprocess):
-        typer.echo(json.dumps(s))
 
 
 @app.command("ingest-labels")
@@ -139,12 +119,12 @@ def enrich(
 
 @app.command()
 def search(
-    query: str = typer.Argument(..., help="A claim or question, in any language."),
+    query: str = typer.Argument(..., help="A question or topic."),
     k: int = typer.Option(5, help="How many passages to show."),
     mode: str = typer.Option("hybrid", help="hybrid, fulltext or dense."),
     human_only: bool = typer.Option(False, help="Leave out animal and in vitro studies."),
 ) -> None:
-    """Find the research passages closest to a claim (hybrid search, ADR-017)."""
+    """Find the research passages closest to a question (hybrid search, ADR-017)."""
     from supsci.retrieval.search import search as run_search
 
     engine = create_engine(get_settings().database_url)
@@ -158,47 +138,33 @@ def search(
 
 
 @app.command()
-def assess(
-    claim: str = typer.Argument(..., help="The claim text, e.g. from a label."),
-    dsld_id: int | None = typer.Option(None, help="Check against this DSLD label."),
+def ask(
+    question: str = typer.Argument(..., help="A factual question about the selected papers."),
+    pmcid: list[str] = typer.Option(..., "--paper", "-p", help="PMCID; repeat for several."),  # noqa: B008
     num_gpu: int = typer.Option(-1, help="GPU layers; -1 = all (interactive), 18 = batch."),
     as_json: bool = typer.Option(False, "--json", help="Print the full result as JSON."),
 ) -> None:
-    """Assess one claim end to end: verdict, rule trace, cited passages."""
-    from supsci.assess.pipeline import assess as run_assess
+    """Ask the selected papers a question; the answer carries verified quotes."""
+    from supsci.rag import ask as run_ask
+    from supsci.rag import to_dict
 
     engine = create_engine(get_settings().database_url)
     with engine.connect() as conn:
-        a = run_assess(conn, claim, dsld_id=dsld_id, num_gpu=None if num_gpu < 0 else num_gpu)
+        a = run_ask(conn, question, pmcid, num_gpu=None if num_gpu < 0 else num_gpu)
     if as_json:
-        typer.echo(json.dumps(a.to_dict(), indent=2, default=str))
+        typer.echo(json.dumps(to_dict(a), indent=2))
         return
-    typer.echo(f"Verdict: {a.verdict}  (rule {a.rule}: {a.reason})")
-    typer.echo(
-        f"Human studies: {a.supporting} support, {a.contradicting} contradict; "
-        f"indirect: {a.indirect}"
-    )
-    for issue in a.issues:
-        typer.echo(f"Applicability: {issue}")
-    if a.label:
-        typer.echo(
-            f"Label: {a.label['brand_name']} {a.label['full_name']} "
-            f"(DSLD {a.label['dsld_id']}, captured {a.label['entry_date']})"
-        )
-    typer.echo(f"\n{a.explanation}\n")
-    for p in a.passages:
-        if p["stance"] in ("supports", "contradicts"):
-            typer.echo(f"[{p['stance']}] {p['pmcid']} ({p['year']}) {p['section']}")
-            typer.echo(f'   "{p["quote"]}"')
+    typer.echo(f"[{a.status}] {a.answer}")
+    for c in a.citations:
+        typer.echo(f'   {c["pmcid"]} | {c["section"]}: "{c["quote"]}"')
 
 
 @app.command()
 def evaluate(
-    suite: str = typer.Option(..., help="extraction, retrieval or verdict."),
-    split: str = typer.Option("dev", help="dev, frozen or all."),
+    suite: str = typer.Option(..., help="rag or retrieval."),
+    split: str = typer.Option("dev", help="dev, heldout (frozen) or all."),
     num_gpu: int = typer.Option(18, help="GPU layers; -1 = all."),
     limit: int | None = typer.Option(None, help="Only the first N items (smoke test)."),
-    explain: bool = typer.Option(True, help="Write explanations (off = faster tuning runs)."),
 ) -> None:
     """Run an evaluation suite and store its scores (eval schema + eval/results)."""
     from supsci.jobs.evaluate import run_suite
@@ -211,7 +177,6 @@ def evaluate(
         num_gpu=None if num_gpu < 0 else num_gpu,
         limit=limit,
         progress=lambda m: typer.echo(m, err=True),
-        explain=explain,
     )
     typer.echo(json.dumps(record["scores"], indent=2))
 
