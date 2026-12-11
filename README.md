@@ -5,7 +5,7 @@ label data and open-access scientific literature through hybrid retrieval (keywo
 search), structured product comparison and source-grounded research assistance.
 
 It runs entirely on a laptop: PostgreSQL with pgvector in Docker, a local LLM (Qwen 3.5 4B) and
-embedding model (BGE-M3) served by Ollama, dbt for the label data models and a FastAPI web app.
+embedding model (BGE-M3) served by Ollama, dbt for the label data models and a FastAPI web app. The app also runs as a container on a local kind cluster managed by Terraform.
 
 ## What it does
 
@@ -29,18 +29,18 @@ those judgements reliably enough to show to people (see
 
 ## Measured results
 
-Paper assistant, 39 hand-written factual questions over 11 papers and eight supplements
-([docs/evaluation.md](docs/evaluation.md)):
+Paper assistant, 51 AI-drafted, passage-verified factual questions over 17 papers and eight
+supplements, one consolidated run after the final fixes ([docs/evaluation.md](docs/evaluation.md)):
 
-| Metric | Dev (used while building) | Held-out (run once) |
-| --- | --- | --- |
-| Factual accuracy (answerable questions) | 15/15 | 14/16 |
-| Retrieval hit rate (supporting passage among the passages given to the model) | 15/15 | 14/16 |
-| Grounding (a verified quote comes from the supporting passage) | 15/15 | 12/16 |
-| Displayed quotes that are verbatim in the paper | 29/29 | 28/28 |
-| Unanswerable or out-of-scope questions declined | 3/3 | 5/5 |
+| Metric | Dev | Held-out | Fresh papers |
+| --- | --- | --- | --- |
+| Factual accuracy, read by hand (answerable questions) | 15/15 | 14/16 | 8/10 |
+| Unanswerable or out-of-scope questions declined | 3/3 | 5/5 | 2/2 |
 
-The sets are small, so these are indications, not precise rates.
+Over all 41 answerable questions: automatic accuracy 33/41, retrieval hit rate 37/41, answer
+cites the labelled passage 35/41, displayed quotes verbatim 64/64. 18 answers were shown
+as verified quotes because a paraphrase added something the quotes did not support. Both
+multi-paper questions failed. The sets are small, so these are indications, not precise rates.
 
 ## Quick start (Windows PowerShell)
 
@@ -52,6 +52,7 @@ Copy-Item .env.example .env        # then set your own POSTGRES_PASSWORD in .env
 uv sync --group dbt
 docker compose up -d               # supsci-postgres on port 55432
 uv run alembic upgrade head
+uv run supsci dbt build
 ollama pull qwen3.5:4b; ollama pull bge-m3
 uv run supsci serve                # http://127.0.0.1:8000
 ```
@@ -62,7 +63,7 @@ uv run supsci serve                # http://127.0.0.1:8000
 - [docs/setup.md](docs/setup.md): install, load data, run, demo script
 - [docs/api.md](docs/api.md): web pages and JSON endpoints
 - [docs/evaluation.md](docs/evaluation.md): datasets, metrics and results
-- [docs/deployment.md](docs/deployment.md): what runs where, and what is not implemented
+- [docs/deployment.md](docs/deployment.md): development setup and the local Kubernetes deployment (Docker image, kind, Terraform)
 - [docs/scope.md](docs/scope.md): scope and limitations
 - [docs/decisions/](docs/decisions/index.md): architecture decision records
 
