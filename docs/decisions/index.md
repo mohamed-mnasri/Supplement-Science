@@ -22,14 +22,15 @@ One ADR per significant decision. An approved ADR is never edited to change its 
 | [ADR-016](ADR-016-ui-stack.md) | UI stack | FastAPI + Jinja2 + HTMX | Approved 2026-12-07 | Phase 2 review |
 | [ADR-017](ADR-017-retrieval-embeddings.md) | Retrieval and embeddings | Postgres full-text + pgvector, RRF; BGE-M3 candidate | Approved 2026-12-07 | Phase 2 review |
 | [ADR-018](ADR-018-observability.md) | Observability | Prometheus + Grafana, JSON logs; tracing deferred | Approved, not implemented | Phase 2 review |
-| [ADR-019](ADR-019-terraform-boundary.md) | Terraform vs manifests | Terraform: cluster + platform; Kustomize: app | Approved, not implemented | Phase 2 review |
+| [ADR-019](ADR-019-terraform-boundary.md) | Terraform vs manifests | Terraform: cluster + platform; Kustomize: app | Narrowed by ADR-027 (implemented in reduced form) | Phase 2 review |
 | [ADR-020](ADR-020-windows-native-dev.md) | Development environment | Windows + Docker Desktop, no Linux distro; repo on D: | Approved 2026-12-07 | Environment Readiness Report |
-| [ADR-021](ADR-021-kind-cluster.md) | Local Kubernetes | kind on Docker Desktop, created by Terraform | Approved, not implemented | Environment Readiness Report |
+| [ADR-021](ADR-021-kind-cluster.md) | Local Kubernetes | kind on Docker Desktop, created by Terraform | Narrowed by ADR-027 (implemented in reduced form) | Environment Readiness Report |
 | [ADR-022](ADR-022-ollama-on-host.md) | Model serving | Ollama on Windows host; 3-4B model; thermal limits | Approved 2026-12-07 | Environment Readiness Report |
 | [ADR-023](ADR-023-repo-location.md) | Repository location | GitHub master, PC folder runs the code, shared folder holds a refreshed copy | Approved 2026-12-07 | Phase 4 change |
 | [ADR-024](ADR-024-python-toolchain.md) | Python toolchain | uv, Ruff, Pyright, pytest | Approved 2026-12-07 | ADR-020 |
 | [ADR-025](ADR-025-main-llm.md) | Main LLM | qwen3.5:4b; full GPU interactive, half GPU for batch jobs | Approved 2026-12-07 | M1 benchmark |
 | [ADR-026](ADR-026-research-platform.md) | Product scope | Research and product intelligence platform; verdicts and multilingual removed | Approved 2026-12-11 | Verdict accuracy results |
+| [ADR-027](ADR-027-local-kubernetes.md) | Local deployment | App image on kind; Terraform Kubernetes provider; DB in Compose, Ollama on host | Approved 2026-12-11 | ADR-019, ADR-021 |
 
 ## Deferred decisions
 

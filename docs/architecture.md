@@ -33,7 +33,8 @@ jobs, a retrieval layer, a small RAG module and a FastAPI web app, over one Post
 | RAG | `supsci.rag` | Selected-paper question answering with quote and number checks. |
 | Web app / API | `supsci.api` | Server-rendered pages, HTMX for the answer panel, JSON endpoints ([api.md](api.md)). |
 | Evaluation | `supsci.jobs.evaluate`, `eval/` | Retrieval and RAG suites; results in `eval/results/` and `eval.run`. |
-| CI | `.github/workflows/ci.yml` | Ruff, Pyright (strict), unit tests; migrations up/down/up, integration tests and `dbt build` against a pgvector service container. |
+| CI | `.github/workflows/ci.yml` | Ruff, Pyright (strict), unit tests; migrations up/down/up, integration tests and `dbt build` against a pgvector service container; app image build and `terraform validate`. |
+| Local Kubernetes | `Dockerfile`, `infra/` | App image on a single-node kind cluster, resources created by Terraform's Kubernetes provider ([deployment.md](deployment.md)). |
 
 ## Data flow
 
@@ -51,8 +52,9 @@ jobs, a retrieval layer, a small RAG module and a FastAPI web app, over one Post
    (the supplement named in title/abstract, exclusion patterns) and a short Qwen relevance check
    agree; it also records a study type and evidence tags (trial, review, animal, in vitro).
    `supsci enrich` chunks screened articles by section and embeds each chunk with BGE-M3.
-4. **Search.** Hybrid search runs Postgres full text (`ts_rank_cd` with length normalisation) and
-   exact cosine search over pgvector, 50 candidates each, with the same filters (screened
+4. **Search.** Hybrid search runs PostgreSQL full-text search (`to_tsvector`/`to_tsquery`,
+   ranked with `ts_rank_cd` and length normalisation; this is not BM25) and exact cosine search
+   over pgvector, 50 candidates each, with the same filters (screened
    relevant, not retracted, optional supplement, optional list of papers), and fuses the two
    rankings with reciprocal rank fusion (k = 60).
 5. **Ask the papers.** See below.
@@ -61,23 +63,34 @@ jobs, a retrieval layer, a small RAG module and a FastAPI web app, over one Post
 
 `supsci.rag.ask(question, pmcids)`:
 
-1. **Scope check (code).** Questions asking whether a supplement works, for advice, for the best
-   product or which study is right are declined before any model call.
-2. **Sources.** A bibliographic record per selected paper (title, journal, year, citation, DOI)
-   plus the top hybrid-search passages from those papers only (up to 4 per paper, 8 in all), each
-   with its paper id and section.
-3. **One model call.** Qwen 3.5 4B, JSON schema output: first the exact sentences that contain
-   the answer, each with its source id, then a one-to-three sentence answer attributed to the
-   paper, then a status (`answered` or `not_found`). Copying the evidence first noticeably
-   improved a 4B model's answers in testing.
-4. **Checks (code).** Each quote must appear word for word in the source it names (case, spacing,
-   quote-mark and dash styles normalised; at least three words, two in a bibliographic record).
-   Quotes that fail are dropped. If no quote survives, or the answer contains a number that is
-   not in the passages the surviving quotes come from, the answer is withheld and the user sees
-   "This could not be established from the selected papers."
-5. **Display.** The answer, then each verified quote with its paper and section. With several
-   papers, each quote stays attached to its own paper; the assistant is instructed to attribute
-   findings to the paper and is never asked to combine them into a conclusion.
+1. **Scope check (code).** General efficacy or safety questions ("Does creatine improve
+   strength?", "Is caffeine safe?"), personal advice, "the best …" and "which study is right"
+   are declined before any model call. Questions about what a paper or its authors reported
+   ("What dose did the authors recommend?", "Did creatine improve strength in this study?")
+   stay in scope. It is a regular expression, so it is a guard, not a classifier.
+2. **Sources.** A bibliographic record per selected paper plus hybrid-search passages from each
+   selected paper: one question embedding, searched per paper, at most 4 passages per paper and
+   8 in all (2 each for 3–4 papers). The question and the passages are wrapped in tags and the
+   prompt tells the model to treat them as data, not instructions.
+3. **One model call.** Qwen 3.5 4B, JSON schema: first the exact sentences that contain the
+   answer with their source ids, then a one-to-two sentence restatement, then a status.
+4. **Checks (code).**
+   - Each quote must appear word for word in the source it names (case, whitespace, quote-mark
+     and dash styles normalised; at least three words, two in a bibliographic record). Failed
+     quotes are dropped; with none left the answer is "This could not be established from the
+     selected papers."
+   - The paraphrase is shown only if every quantity in it (number and unit; number words are
+     converted, so "thirty" must match "30") occurs with the same unit in the verified quotes,
+     and every content word occurs in them (by 5-letter stem; attribution words such as
+     "authors reported" are allowed; a negation needs a negation in the quotes).
+   - Otherwise the answer is **extractive**: the verified quotes themselves, each with its paper
+     and section. This rejects some good paraphrases but never shows an added number, unit,
+     negation or statement.
+5. **Display.** The answer, then each verified quote with paper and section.
+
+What this does not guarantee: a verified quote can be real but beside the point, and a
+paraphrase made only of words from the quotes can still recombine them wrongly (for example
+attach a value to the wrong group). Quotes are always shown so the reader can check.
 
 ## Design choices kept from the earlier phases
 
@@ -87,7 +100,7 @@ Pyright, pytest), ADR-025 (qwen3.5:4b).
 
 ## Not implemented
 
-Kubernetes, Terraform, Prometheus/Grafana and row-level-security workspaces were planned in
-ADR-013, ADR-015, ADR-018, ADR-019 and ADR-021 but were never built; see
-[deployment.md](deployment.md). The verdict engine of ADR-014 and the multilingual features of
+A local Kubernetes deployment managed by Terraform exists for the web app only (ADR-027);
+the CronJob-based job orchestration of ADR-013, Prometheus/Grafana (ADR-018) and
+row-level-security workspaces (ADR-015) were not built. The verdict engine of ADR-014 and the multilingual features of
 ADR-009 were removed (ADR-026).

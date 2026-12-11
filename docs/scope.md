@@ -43,5 +43,10 @@ chunked and embedded (31,031 passages).
 - The paper assistant answers from at most eight passages; information elsewhere in a long paper
   can be missed, and then it says the answer could not be established. Tables and figures are not
   read.
-- Study type comes from a small local model during screening and can be wrong.
-- Answers take roughly 20–60 seconds on the development laptop (RTX-class GPU, 4B model).
+- Study type is assigned automatically by the local model during screening and is unreliable:
+  of 985 relevant papers whose abstract matches the rule-based "trial" pattern, the model
+  labelled 924 as reviews. The app marks it "(auto)" and the filter should be used with that in
+  mind.
+- Answers take roughly 10–60 seconds on the development laptop (4B model).
+- When a paraphrase cannot be fully traced to the quotes, the assistant shows the quotes
+  instead (extractive answer); this is deliberate.

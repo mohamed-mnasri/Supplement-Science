@@ -2,7 +2,10 @@
 
 import json
 import os
+import shutil
 import subprocess
+import sys
+from pathlib import Path
 
 import typer
 from sqlalchemy import create_engine, text
@@ -32,7 +35,9 @@ def dbt(ctx: typer.Context) -> None:
         "POSTGRES_USER": s.postgres_user,
         "POSTGRES_PASSWORD": s.postgres_password,
     }
-    cmd = ["dbt", *ctx.args, "--project-dir", "dbt", "--profiles-dir", "dbt"]
+    # The dbt installed next to this Python (the project venv), not whatever is first on PATH.
+    local = shutil.which("dbt", path=str(Path(sys.executable).parent))
+    cmd = [local or "dbt", *ctx.args, "--project-dir", "dbt", "--profiles-dir", "dbt"]
     raise typer.Exit(code=subprocess.run(cmd, env=env, check=False).returncode)
 
 

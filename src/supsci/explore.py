@@ -153,7 +153,7 @@ def _ingredient_key(row: dict[str, Any]) -> str:
 
 def _declared(row: dict[str, Any]) -> str | None:
     """The amount as printed, with its operator ("< 1 g")."""
-    if row["amount_raw"] is None:
+    if row["amount_raw"] is None or row.get("amount_disclosed") is False:
         return None
     op = row.get("operator") or "="
     text_ = f"{row['amount_raw']:g} {row['unit_raw'] or ''}".strip()

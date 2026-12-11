@@ -1,7 +1,7 @@
 [project]
 name = "supplement-science"
 version = "0.1.0"
-description = "Multilingual sports nutrition evidence platform: what supplements promise, what science supports."
+description = "Supplement research and product intelligence platform: label explorer, comparison and history, hybrid research search and a source-grounded paper assistant."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
