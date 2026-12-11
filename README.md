@@ -32,15 +32,22 @@ those judgements reliably enough to show to people (see
 Paper assistant, 51 AI-drafted, passage-verified factual questions over 17 papers and eight
 supplements, one consolidated run after the final fixes ([docs/evaluation.md](docs/evaluation.md)):
 
-| Metric | Dev | Held-out | Fresh papers |
-| --- | --- | --- | --- |
-| Factual accuracy, read by hand (answerable questions) | 15/15 | 14/16 | 8/10 |
-| Unanswerable or out-of-scope questions declined | 3/3 | 5/5 | 2/2 |
+Questions not used during development (held-out + fresh, 26 answerable):
 
-Over all 41 answerable questions: automatic accuracy 33/41, retrieval hit rate 37/41, answer
-cites the labelled passage 35/41, displayed quotes verbatim 64/64. 18 answers were shown
-as verified quotes because a paraphrase added something the quotes did not support. Both
-multi-paper questions failed. The sets are small, so these are indications, not precise rates.
+| Metric | Result |
+| --- | --- |
+| Retrieval hit rate (all supporting passages given to the model) | 22/26 |
+| Answer cites the labelled passage | 20/26 |
+| Factual accuracy, automatic scorer | 21/26 |
+| Factual accuracy, manual review | 22/26 |
+| Displayed quotes verbatim in the paper (all 51 questions) | 64/64 |
+| Unanswerable or out-of-scope questions declined (all) | 10/10 |
+
+Reference answers were drafted by an AI and checked against the papers automatically; the manual
+review was not done by an independent person. The 15 dev questions (15/15) were used while
+building the prompt and are not included above. 18 of 41 answers were shown as verified quotes
+because a paraphrase added something the quotes did not support; both multi-paper questions
+failed. The sets are small, so these are indications, not precise rates.
 
 ## Quick start (Windows PowerShell)
 

@@ -44,7 +44,7 @@ items, Qwen 3.5 4B locally, temperature 0, seed 0):
 
 | Metric | Dev | Held-out | Fresh | All |
 | --- | --- | --- | --- | --- |
-| Factual accuracy, manual | 15/15 | 14/16 | 8/10 | 37/41 (90%) |
+| Factual accuracy, manual | 15/15 | 14/16 | 8/10 | 37/41 (includes dev) |
 | Factual accuracy, automatic | | | | 33/41 (80%) |
 | Retrieval hit rate | | | | 37/41 |
 | Cites labelled passage | | | | 35/41 |
@@ -53,6 +53,12 @@ items, Qwen 3.5 4B locally, temperature 0, seed 0):
 | Model quotes verbatim | | | | 64/65 |
 | Not stated → "could not be established" | 2/2 | 3/3 | 1/1 | 6/6 |
 | Out of scope declined | 1/1 | 2/2 | 1/1 | 4/4 |
+
+**Questions not used during development** (held-out + fresh, 26 answerable): automatic accuracy
+21/26, manual accuracy 22/26, retrieval hit rate 22/26, labelled passage cited 20/26. Report
+these three accuracy-related figures together; the "all" column includes the 15 dev questions
+the prompt was built on. The manual assessment was done by the same AI that drafted the
+reference answers and has not been reviewed by another person.
 
 **Manual review.** Wrong or incomplete: f05 (six sprints on the non-motorised treadmill are
 quoted, the 10 s duration is not; the passage stating it was not retrieved), f26 (participant's
